@@ -36,10 +36,16 @@ rt{font-size:.5em;font-weight:400}
 #chargeFill{display:block;height:100%;width:0;background:linear-gradient(90deg,#6fd6ff,#fff)}
 #charge.full #chargeBar{box-shadow:0 0 10px 2px #bff4ff}
 #charge small{font-size:13px;color:var(--muted)}
-.heroes{display:flex;gap:10px;margin:2px 0 12px}
+.heroes{display:flex;gap:10px;margin:0 0 6px}
 .hero{flex:1;border:3px solid rgba(255,255,255,.35);background:rgba(255,255,255,.07);border-radius:16px;padding:8px 10px;text-align:left;font-size:14px;line-height:1.5;color:var(--text)}
 .hero b{display:block;font-size:19px}
 .hero .hs{display:none}
+.heroBox{border:2px dashed rgba(255,255,255,.45);border-radius:18px;padding:6px 10px 2px;margin:4px 0 12px}
+.heroHead{font-size:16px;font-weight:700;text-align:left;margin:0 0 6px;color:#ffe08a}
+.hero{position:relative}
+.hero .chk{display:none;position:absolute;right:8px;top:6px;font-style:normal;font-size:12px;background:#fff;color:#123;border-radius:10px;padding:1px 8px;font-weight:700}
+.hero.sel .chk{display:block}
+.hero:not(.sel){opacity:.6}
 .hero.sel{border-color:#fff;background:rgba(127,200,255,.28);box-shadow:0 0 12px rgba(143,232,255,.6)}
 .hero.fire.sel{background:rgba(255,160,70,.3);box-shadow:0 0 12px rgba(255,170,80,.7)}
 body.fireHero{--bc:#ffc060}
@@ -80,6 +86,8 @@ body.fireHero{--bc:#ffc060}
 #btnBolt.firing{background:var(--bc);color:#123}
 #btnBolt.firing::before{background:#fff}
 @keyframes glow{from{box-shadow:0 0 6px 2px #bff4ff,0 6px 0 rgba(0,0,0,.35)}to{box-shadow:0 0 26px 10px #bff4ff,0 6px 0 rgba(0,0,0,.35)}}
+#fade{position:fixed;inset:0;z-index:4;pointer-events:none;background:#000;opacity:0}
+#zap{position:fixed;inset:0;z-index:3;pointer-events:none;background:#eaf8ff;opacity:0}
 #flash{position:fixed;inset:0;z-index:3;pointer-events:none;background:radial-gradient(circle,rgba(255,60,60,0) 40%,rgba(255,40,40,.55));opacity:0;transition:opacity .25s}
 
 /* がめん */
@@ -118,7 +126,7 @@ body.fireHero{--bc:#ffc060}
 /* スマホ横 */
 @media (orientation:landscape) and (max-height:500px){
   #topL{left:calc(6px + var(--sl));top:calc(6px + var(--st));padding:3px 8px 5px;border-radius:10px}
-  #hearts{font-size:17px} #chargeBar{width:84px;height:11px} #charge small{font-size:11px} .heroes{gap:6px;margin:0 0 5px} .hero{padding:3px 8px;font-size:11px;line-height:1.35;border-radius:12px;border-width:2px} .hero b{font-size:14px}
+  #hearts{font-size:17px} #chargeBar{width:84px;height:11px} #charge small{font-size:11px} .heroes{gap:6px;margin:0 0 3px} .heroBox{padding:3px 6px 0;margin:0 0 5px;border-radius:12px} .heroHead{font-size:11px;margin:0 0 3px} .hero .chk{font-size:9px;top:3px;padding:0 5px} .hero{padding:3px 8px;font-size:11px;line-height:1.35;border-radius:12px;border-width:2px} .hero b{font-size:14px}
   #kills{top:calc(58px + var(--st));left:calc(6px + var(--sl));font-size:12px;padding:2px 8px}
   #topC{top:calc(8px + var(--st));width:34vw} #prog{height:10px} #progIcon{font-size:18px} #progGoal{font-size:15px} #bossBar{font-size:13px} #bossBar div{height:11px}
   #topR{top:calc(6px + var(--st));right:calc(6px + var(--sr));gap:10px}
@@ -155,23 +163,26 @@ body.fireHero{--bc:#ffc060}
   <div id="padZone" class="pe"></div>
   <div id="stick"><span class="ar" style="left:50%;top:4px;transform:translateX(-50%)">▲</span><span class="ar" style="left:50%;bottom:4px;transform:translateX(-50%)">▼</span><span class="ar" style="left:6px;top:50%;transform:translateY(-50%)">◀</span><span class="ar" style="right:6px;top:50%;transform:translateY(-50%)">▶</span><div id="knob"></div></div>
   <button id="btnBolt" class="act pe"><span class="ic">⚡</span><span id="lzTxt">かみなり</span></button>
-  <button id="btnFire" class="act pe"><span class="ic">❄️</span>ブレス</button>
+  <button id="btnFire" class="act pe"><span class="ic">❄️</span><span id="fireTx">ブレス</span></button>
   <div id="status"></div>
 </div>
-<div id="flash"></div>
+<div id="flash"></div><div id="zap"></div><div id="fade"></div>
 
 <div id="help" class="screen" hidden><div class="sheet" id="helpSheet">
   <h1 class="tMain" id="helpTitle">ドラゴン<ruby>旅行<rt>りょこう</rt></ruby></h1>
-  <div class="tSub">ドラゴンに なって、まがりくねった <ruby>谷<rt>たに</rt></ruby>を とびぬけよう！</div>
-  <div class="heroes" id="heroes">
-    <button class="hero pe sel" data-h="ice"><b>❄️ こおりの ドラゴン</b><span class="hd">れんしゃが はやくて ねらいやすい。かみなりは たくさんの てきに つながる</span><span class="hs">れんしゃ・ねらいやすい・かみなり おおめ</span></button>
-    <button class="hero fire pe" data-h="fire"><b>🔥 ひを ふく ドラゴン</b><span class="hd">いちげきが つよくて ばくはつする。かみなりは ボスに つよい</span><span class="hs">いちげき・ばくはつ・ボスに つよい</span></button>
+  <div class="tSub">ドラゴンに なって、<ruby>谷<rt>たに</rt></ruby>と どうくつを とびぬけよう！</div>
+  <div id="heroes" class="heroBox">
+    <div class="heroHead">① ドラゴンを えらぼう（タップで きりかえ）</div>
+    <div class="heroes">
+      <button class="hero pe sel" data-h="ice"><i class="chk">✔ えらんだ</i><b>❄️ こおりの ドラゴン</b><span class="hd">ブレスは れんしゃが はやく、ねらいやすい。うごきは ぴたっと とまる。かみなりは 10ぴきまで つながる</span><span class="hs">れんしゃ・ぴたっと とまる</span></button>
+      <button class="hero fire pe" data-h="fire"><i class="chk">✔ えらんだ</i><b>🔥 ひを ふく ドラゴン</b><span class="hd">炎は 1ぱつが つよく ばくはつする。うごきは はやいけど すべる。かみなりは ボスに つよい</span><span class="hs">ばくはつ・はやいけど すべる</span></button>
+    </div>
   </div>
   <div class="rows">
     <div class="row"><div class="ico"><div class="miniStick"><b style="left:50%;top:0;transform:translateX(-50%)">▲</b><b style="left:50%;bottom:0;transform:translateX(-50%)">▼</b><b style="left:2px;top:50%;transform:translateY(-50%)">◀</b><b style="right:2px;top:50%;transform:translateY(-50%)">▶</b></div></div>
       <div>ひだりの スティックで<br><ruby>上<rt>うえ</rt></ruby>・<ruby>下<rt>した</rt></ruby>・<ruby>左<rt>ひだり</rt></ruby>・<ruby>右<rt>みぎ</rt></ruby>に うごく。<br>まえには じどうで すすむよ</div></div>
-    <div class="row"><div class="ico"><div class="mini" style="background:radial-gradient(circle at 40% 35%,#7fdcff,#2a78c8)">❄️</div></div>
-      <div>「ブレス」で こおりを はいて <ruby>敵<rt>てき</rt></ruby>を たおす。おしっぱなしで れんしゃ！</div></div>
+    <div class="row"><div class="ico"><div class="mini" id="rowBreathIc" style="background:radial-gradient(circle at 40% 35%,#7fdcff,#2a78c8)">❄️</div></div>
+      <div id="rowBreath">「ブレス」で こおりを はいて <ruby>敵<rt>てき</rt></ruby>を たおす。おしっぱなしで れんしゃ！</div></div>
     <div class="row"><div class="ico"><div class="gemIco"></div></div>
       <div>あおい けっしょうを あつめると「かみなり」の ゲージが たまる</div></div>
     <div class="row"><div class="ico"><div class="mini" style="background:radial-gradient(circle at 40% 35%,#fff,#8fe8ff 45%,#3a8ee0);color:#123">⚡</div></div>
@@ -179,7 +190,7 @@ body.fireHero{--bc:#ffc060}
     <div class="row"><div class="ico emo">❤️</div>
       <div>いわや <ruby>敵<rt>てき</rt></ruby>に あたると ハートが へる。ハートを とると もどる</div></div>
     <div class="row"><div class="ico emo">🗿</div>
-      <div>さいごに いわの ボスが まっている！ かみなりで ねらおう</div></div>
+      <div>いわの ボスを たおすと どうくつへ！ てつの ボスは くちの なかしか きかないよ</div></div>
   </div>
   <div class="keys">キーボード：やじるし または WASD で うごく ／ スペースで ブレス ／ X で かみなり</div>
   <button class="bigBtn pe" id="btnStart">はじめる</button>
@@ -209,27 +220,33 @@ import * as THREE from 'three';
 
 /* ===================== 調整値 ===================== */
 const CFG = {
-  version: 'v2026-12-17',
+  version: 'v2026-12-17b',
   speed: 20,                 // まえに すすむ はやさ（m/秒）
   moveX: 15, moveY: 11,      // スティックで よこ・たてに うごく はやさ（m/秒）
   yMin: 3, yMax: 27,         // とべる たかさ
   wallPad: 3.4,              // かべから この きょりより ちかづけない（チート）
   hp: 5, inv: 1.6,           // ハートの かず、あたった あとの むてき じかん
   pickR: 3.2, magnetR: 6.5,  // アイテムを とれる きょり、すいよせる きょり
-  charge: { gem: 20, kill: 4 },   // かみなりゲージ（0〜100）。けっしょう1こ・てきを ブレスで たおした ときに たまる
-  bolt: { time: 2.4, every: 0.3, chainR: 34, reach: 130, rockR: 30 },   // かみなりの つづく じかん、うつ かんかく、つぎの てきへ とびうつれる きょり、さいしょの てきを さがす はんい、まもる いわの はんい
-  // ドラゴンごとの ちがい。shot＝ブレスの たま（turn＝ねらった てきへ まがる つよさ、dmg＝ダメージ、splash＝ばくはつの はんい）、chain＝かみなりで つながる てきの かず、bossDmg＝かみなり1かいの ボスへの ダメージ
+  charge: { gem: 20, kill: 4 },   //    // かみなりゲージ（0〜100）。けっしょう1こ・てきを ブレスで たおした ときに たまる
+  bolt: { every: 0.3, cost: 12.5, chainR: 34, reach: 130, rockR: 30 },   // かみなり：うつ かんかく、1かいで へる ゲージ（12.5で 8かい）、つぎの てきへ とびうつれる きょり、さいしょの てきを さがす はんい、まもる いわの はんい。てきが いないときは うたずに まつ
+  // ドラゴンごとの ちがい。move＝うごく はやさ（acc が ちいさいほど すべる）、fwd＝まえに すすむ はやさの ばいりつ
+  // shot＝ブレス／炎の たま（turn＝ねらった てきへ まがる つよさ、dmg＝ダメージ、splash＝ばくはつの はんい）、chain＝かみなりで つながる てきの かず、bossDmg＝かみなり1かいの ボスへの ダメージ
   heroes: {
-    ice:  { name: 'こおり', scale: 0.42, shot: { every: 0.14, speed: 75, life: 1.25, turn: 7,   dmg: 1, splash: 0, size: 1 },   chain: 10, bossDmg: 6,  color: 0x6fd0ff, core: 0xe8fbff, fx: 'ice',  fireRange: 1.7 },
-    fire: { name: 'ほのお', scale: 0.52, shot: { every: 0.27, speed: 62, life: 1.4,  turn: 2.5, dmg: 2, splash: 7, size: 1.9 }, chain: 6,  bossDmg: 11, color: 0xffa030, core: 0xfff0b0, fx: 'fire', fireRange: 2.0 },
+    ice:  { name: 'こおり', label: 'ブレス', icon: '❄️', scale: 0.42, move: { x: 15, y: 11, acc: 7, fwd: 1 },    shot: { every: 0.14, speed: 75, life: 1.25, turn: 7,   dmg: 1, splash: 0, size: 1 },   chain: 10, bossDmg: 6,  color: 0x6fd0ff, core: 0xe8fbff, fx: 'ice',  fireRange: 1.7 },
+    fire: { name: 'ほのお', label: '炎',     icon: '🔥', scale: 0.52, move: { x: 21, y: 15, acc: 1.7, fwd: 1.15 }, shot: { every: 0.27, speed: 62, life: 1.4,  turn: 2.5, dmg: 2, splash: 7, size: 1.9 }, chain: 6,  bossDmg: 11, color: 0xffa030, core: 0xfff0b0, fx: 'fire', fireRange: 2.0 },
   },
+  swarm: { every: [140, 200], n: [6, 9], bigN: [12, 15], spread: 16 },   // コウモリの むれ：かんかく、かず、3つに 1つは おおきい むれ
+  gateBack: 230,             // ボスから この きょり さきに つぎへの いりぐち（たにの おわりの どうくつ／どうくつの でぐち）
+  cave: { turns: [70, -95, 85, -75, 100, -85, 60], yMax: 24 },
   turnMinR: 75,              // カーブの いちばん ちいさい はんけい（m）。これより きつくしない
   turns: [80, -110, 95, -85, 120, -120, 85, -100, 60],      // まがる かくど（＋＝ひだり）。じゅんばんに まがる
   straight: 50,              // カーブと カーブの あいだの まっすぐ
   wallH: 48,
   bat: { hp: 1, r: 2.0, chase: 3.5, approach: 7 },
   golem: { hp: 3, r: 2.8, throwEvery: 2.4, rockSpeed: 34 },
-  boss: { hp: 70, throwEvery: 2.6, rockSpeed: 26, stopBack: 62, gemEvery: 3.6, scale: 7 },   // scale＝おおきさ（7で せたけ 約35m）
+  boss: { hp: 170, breathK: 0.5, throwEvery: 2.3, rockSpeed: 28, stopBack: 62, gemEvery: 2.8, scale: 7 },   // いわの ボス。breathK＝ブレスの ききめ（かみなりは そのまま）、scale＝おおきさ（7で せたけ 約35m）
+  // てっきゅう ボス（どうくつ）。くちが ひらいている ときだけ きく。R＝はんけい、bullet＝たまの はやさ、laser＝ためる じかん／うつ じかん、rush＝つっこみ
+  iron: { hp: 130, R: 7, y: 15, bullet: 28, laserCharge: 1.1, laserFire: 1.5, laserSweep: 7, openTime: 3.0, rushTime: 2.2, idle: 1.8 },
   cam: { back: 9.5, up: 3.8, look: 16 },
   bgmVol: 0.22,
 };
@@ -321,7 +338,10 @@ const SND = (() => {
     throwR() { if (!ac) return; const t = ac.currentTime; noise(t, 0.35, 400, 0.18); },
     roar() { if (!ac) return; const t = ac.currentTime; tone(90, t, 1.2, 'sawtooth', 0.18, null, 55); noise(t, 1.2, 300, 0.35); },
     fanfare() { if (!ac) return; const t = ac.currentTime; [74, 78, 81, 86, 0, 81, 86].forEach((n, i) => n && tone(mf(n), t + i * 0.14, i === 6 ? 0.9 : 0.3, 'triangle', 0.16)); },
-    zap() { if (!ac) return; const t = ac.currentTime; tone(2200, t, 0.18, 'sawtooth', 0.1, null, 160); tone(90, t, 0.3, 'square', 0.1, null, 40); noise(t, 0.3, 6000, 0.22, 'highpass'); },
+    clink() { if (!ac) return; const t = ac.currentTime; tone(2600, t, 0.12, 'square', 0.06); tone(3900, t + 0.02, 0.1, 'square', 0.04); },
+    charge() { if (!ac) return; const t = ac.currentTime; tone(200, t, 1.1, 'sawtooth', 0.07, null, 1400); },
+    beam() { if (!ac) return; const t = ac.currentTime; tone(320, t, 1.5, 'sawtooth', 0.09, null, 180); noise(t, 1.5, 1200, 0.12); },
+    zap() { if (!ac) return; const t = ac.currentTime; tone(2400, t, 0.2, 'sawtooth', 0.11, null, 140); tone(70, t, 0.45, 'square', 0.12, null, 35); noise(t, 0.12, 7000, 0.3, 'highpass'); noise(t + 0.03, 0.5, 600, 0.35); },
   };
 })();
 
@@ -336,7 +356,7 @@ const FOG = 0xf0d2a8;
 scene.fog = new THREE.Fog(FOG, 140, 640);
 const camera = new THREE.PerspectiveCamera(62, 1, 0.3, 2200);
 
-scene.add(new THREE.HemisphereLight(0xcfe6ff, 0x8a5a3a, 1.25));
+const HEMI = new THREE.HemisphereLight(0xcfe6ff, 0x8a5a3a, 1.25); scene.add(HEMI);
 const sun = new THREE.DirectionalLight(0xfff0d8, 2.0); sun.position.set(0.5, 1, 0.25).multiplyScalar(100); scene.add(sun);
 const sun2 = new THREE.DirectionalLight(0xffd0a0, 0.5); sun2.position.set(-0.6, 0.3, -0.5); scene.add(sun2);
 
@@ -352,18 +372,16 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(1500, 32, 16), skyMat); sky.
 /* ===================== けいこく（みち） =====================
    みちの まんなかの せん（TR）を 2mごとに つくる。h＝むき（0で +z）、k＝まがりぐあい（＋＝ひだり）、w＝はば。
    ドラゴン・アイテム・てきは「s（すすんだ きょり）, x（よこ：みぎが＋）, y（たかさ）」で うごかし、まいフレーム ワールド座標に なおす。 */
-const TR = (() => {
-  const ds = 2, segs = [];
-  segs.push({ len: 130, rad: 0 });
-  CFG.turns.forEach((deg, i) => {
+function makeTrack(o) {
+  const ds = 2, segs = [{ len: o.start, rad: 0 }];
+  o.turns.forEach((deg, i) => {
     const rad = deg * Math.PI / 180;
     // k = A·π/2·sin(πt) の かたちで まがる。いちばん きついところの はんけいが turnMinR より ちいさくならない ながさに する
     const len = Math.max(150, Math.abs(rad) * Math.PI / 2 * CFG.turnMinR);
     segs.push({ len, rad });
-    if (i < CFG.turns.length - 1) segs.push({ len: CFG.straight, rad: 0 });
+    if (i < o.turns.length - 1) segs.push({ len: o.straight, rad: 0 });
   });
-  const preBoss = 330, postBoss = 520;
-  segs.push({ len: preBoss + postBoss, rad: 0 });
+  segs.push({ len: o.pre + o.post, rad: 0 });
   let total = 0; segs.forEach(g => total += g.len);
   const n = Math.ceil(total / ds) + 1;
   const X = new Float32Array(n), Z = new Float32Array(n), H = new Float32Array(n), K = new Float32Array(n), W = new Float32Array(n), WH = new Float32Array(n);
@@ -377,18 +395,21 @@ const TR = (() => {
     h += k * ds; x += Math.sin(h) * ds; z += Math.cos(h) * ds;
   }
   const L = (n - 1) * ds;
-  const bossS = total - postBoss - 20;
-  const wn = noise1(11, 140);
-  for (let i = 0; i < n; i++) {
-    const s = i * ds;
-    let w = 26 + wn(s) * 10;
-    w = lerp(w, 21, smooth(1500, 1560, s) * (1 - smooth(1800, 1860, s)));   // せまい ところ
-    w = lerp(w, 66, smooth(bossS - 260, bossS - 140, s));                    // ボスの ひろば
-    W[i] = w;
-    WH[i] = CFG.wallH;
-  }
-  return { ds, n, X, Z, H, K, W, WH, L, bossS, stopS: bossS - CFG.boss.stopBack };
-})();
+  const bossS = total - o.post - 20;
+  for (let i = 0; i < n; i++) { W[i] = o.w(i * ds, bossS); WH[i] = o.h(i * ds, bossS); }
+  return { ds, n, X, Z, H, K, W, WH, L, bossS, stopS: bossS - CFG.boss.stopBack, exitS: bossS + CFG.gateBack };
+}
+// たに（WH＝かべの たかさ）
+const wnK = noise1(11, 140);
+const TRK = makeTrack({ start: 130, turns: CFG.turns, straight: CFG.straight, pre: 330, post: 520,
+  w: (s, b) => { let w = 26 + wnK(s) * 10; w = lerp(w, 21, smooth(1500, 1560, s) * (1 - smooth(1800, 1860, s))); return lerp(w, 66, smooth(b - 260, b - 140, s)); },
+  h: () => CFG.wallH });
+// どうくつ（WH＝てんじょうの たかさ）
+const wnC = noise1(21, 110), hnC = noise1(23, 70);
+const TRC = makeTrack({ start: 110, turns: CFG.cave.turns, straight: 40, pre: 300, post: 420,
+  w: (s, b) => lerp(28 + wnC(s) * 9, 74, smooth(b - 240, b - 120, s)),
+  h: (s, b) => lerp(31 + hnC(s) * 7, 60, smooth(b - 240, b - 120, s)) });
+let TR = TRK;
 function frameAt(s) {
   const u = clamp(s / TR.ds, 0, TR.n - 1.001), i = Math.floor(u), t = u - i;
   return { x: lerp(TR.X[i], TR.X[i + 1], t), z: lerp(TR.Z[i], TR.Z[i + 1], t), h: lerp(TR.H[i], TR.H[i + 1], t), k: lerp(TR.K[i], TR.K[i + 1], t), w: lerp(TR.W[i], TR.W[i + 1], t) };
@@ -415,6 +436,7 @@ let RIVER;
 const wallMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
 const STRATA = [0xc4653a, 0xd98a4e, 0xb5552f, 0xe3a868, 0xa34a2a, 0xd47a45, 0xeab577, 0xb8603a].map(c => new THREE.Color(c));
 const TOPC = new THREE.Color(0xc9a46a), GRASS = new THREE.Color(0x8d9a4a), WET = new THREE.Color(0x6a4632), SAND = new THREE.Color(0xd9b98a);
+const CANYON_G = new THREE.Group(); scene.add(CANYON_G);
 (function buildCanyon() {
   const nzs = [0, 1, 2, 3, 4, 5, 6, 7].map(j => noise1(100 + j, 18 + j * 3));
   const jr = rng(5);
@@ -451,7 +473,7 @@ const TOPC = new THREE.Color(0xc9a46a), GRASS = new THREE.Color(0x8d9a4a), WET =
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
       g.setIndex(idx); g.computeVertexNormals();
-      scene.add(new THREE.Mesh(g, wallMat));
+      CANYON_G.add(new THREE.Mesh(g, wallMat));
     }
   }
   // そこ（すな）と かわ
@@ -472,9 +494,9 @@ const TOPC = new THREE.Color(0xc9a46a), GRASS = new THREE.Color(0x8d9a4a), WET =
     }
   }
   const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(fl, 3)); fg.setAttribute('color', new THREE.Float32BufferAttribute(fc, 3)); fg.setIndex(fi); fg.computeVertexNormals();
-  scene.add(new THREE.Mesh(fg, wallMat));
+  CANYON_G.add(new THREE.Mesh(fg, wallMat));
   const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rv, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(ru, 2)); rg.setIndex(ri); rg.computeVertexNormals();
-  scene.add(RIVER.mesh = new THREE.Mesh(rg, RIVER.mat));
+  CANYON_G.add(RIVER.mesh = new THREE.Mesh(rg, RIVER.mat));
   // きしの いわ・うえの き
   const rockG = new THREE.DodecahedronGeometry(1, 0), rockM = new THREE.MeshStandardMaterial({ color: 0x9b6a4a, flatShading: true, roughness: 1 });
   const NR = 420, rocks = new THREE.InstancedMesh(rockG, rockM, NR), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Euler(), p = new V3(), sc = new V3();
@@ -484,7 +506,7 @@ const TOPC = new THREE.Color(0xc9a46a), GRASS = new THREE.Color(0x8d9a4a), WET =
     const k = 0.6 + jr() * jr() * 2.6; sc.set(k * (1 + jr() * 0.5), k * 0.7, k);
     q.setFromEuler(e3.set(jr() * 3, jr() * 3, jr() * 3)); m4.compose(p, q, sc); rocks.setMatrixAt(i, m4);
   }
-  scene.add(rocks);
+  CANYON_G.add(rocks);
   const treeG = new THREE.ConeGeometry(1.6, 6, 6); treeG.translate(0, 3.6, 0);
   const trunkG = new THREE.CylinderGeometry(0.3, 0.4, 1.4, 5); trunkG.translate(0, 0.7, 0);
   const NT = 700, trees = new THREE.InstancedMesh(treeG, new THREE.MeshStandardMaterial({ color: 0x3f6b3a, flatShading: true }), NT), trunks = new THREE.InstancedMesh(trunkG, new THREE.MeshStandardMaterial({ color: 0x6b4a30 }), NT);
@@ -494,15 +516,120 @@ const TOPC = new THREE.Color(0xc9a46a), GRASS = new THREE.Color(0x8d9a4a), WET =
     const k = 0.7 + jr() * 0.8; sc.set(k, k * (0.8 + jr() * 0.5), k); q.identity(); m4.compose(p, q, sc);
     trees.setMatrixAt(i, m4); trunks.setMatrixAt(i, m4);
   }
-  scene.add(trees, trunks);
+  CANYON_G.add(trees, trunks);
   // くも
   const cloudM = new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true, roughness: 1, emissive: 0x666666 });
   for (let i = 0; i < 26; i++) {
     const g = new THREE.Group(), s = jr() * TR.L; worldPos(s, (jr() - 0.5) * 300, 110 + jr() * 70, g.position);
     for (let k = 0; k < 5; k++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(8 + jr() * 8, 0), cloudM); b.position.set(k * 10 - 20, jr() * 4, jr() * 8); b.scale.y = 0.6; g.add(b); }
-    scene.add(g);
+    CANYON_G.add(g);
+  }
+  // どうくつの いりぐち（たにの おわりの がけ）
+  {
+    const s0 = TR.exitS, f = frameAt(s0), hw = halfW(s0) + 16, holeW = 26, holeH = 28, top = CFG.wallH + 18;
+    const g = new THREE.Group(); worldPos(s0, 0, 0, g.position); g.rotation.y = f.h;
+    const rm = new THREE.MeshStandardMaterial({ color: 0x9a5536, flatShading: true, roughness: 1 });
+    const sw = hw - holeW / 2;
+    [-1, 1].forEach(sd => { const b = new THREE.Mesh(lumpy(new THREE.BoxGeometry(sw, top, 12, 5, 8, 2), 1.8, 70 + sd), rm); b.position.set(sd * (holeW / 2 + sw / 2), top / 2, 0); g.add(b); });
+    const tp = new THREE.Mesh(lumpy(new THREE.BoxGeometry(holeW + 4, top - holeH, 12, 6, 4, 2), 1.6, 73), rm); tp.position.set(0, holeH + (top - holeH) / 2, 0); g.add(tp);
+    for (let k = 0; k < 7; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(1.2, 3 + (k % 3) * 1.5, 5), rm); c.rotation.x = Math.PI; c.position.set(-holeW / 2 + 2 + k * (holeW - 4) / 6, holeH - 1.5, -5.5); g.add(c); }
+    const hole = new THREE.Mesh(new THREE.PlaneGeometry(holeW, holeH), new THREE.MeshBasicMaterial({ color: 0x000000, fog: false })); hole.position.set(0, holeH / 2, 4); hole.rotation.y = Math.PI; g.add(hole);
+    CANYON_G.add(g);
   }
 })();
+
+const glowTex = canvasTex(64, 64, (g, w) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.3, 'rgba(170,235,255,.8)'); r.addColorStop(1, 'rgba(120,200,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); });
+const glowMat = c => new THREE.SpriteMaterial({ map: glowTex, color: c || 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+/* ===================== どうくつ ===================== */
+const CAVE_G = new THREE.Group(); CAVE_G.visible = false; scene.add(CAVE_G);
+const caveMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9, metalness: 0.05, side: THREE.DoubleSide, emissive: 0x1a0f26 });
+let LAVA, CAVE_EXIT = [];
+(function buildCave() {
+  const keep = TR; TR = TRC;
+  const nz = [0, 1, 2, 3, 4, 5].map(j => noise1(300 + j, 9 + j * 4)), jr = rng(77);
+  const NA = 17, CH = 50;
+  const CFLOOR = new THREE.Color(0x4a3a34), CW = [0x4a3d62, 0x3a3050, 0x55466e, 0x322a46].map(c => new THREE.Color(c)), CTOP = new THREE.Color(0x2a2238);
+  const sp = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
+  for (let c0 = 0; c0 < TR.n - 1; c0 += CH) {
+    const c1 = Math.min(TR.n - 1, c0 + CH), rings = c1 - c0 + 1;
+    const pos = new Float32Array(rings * NA * 3), col = new Float32Array(rings * NA * 3), idx = [];
+    for (let r = 0; r < rings; r++) {
+      const i = c0 + r, s = i * TR.ds, hw = TR.W[i] / 2 + 2, ch = TR.WH[i], cs = Math.cos(TR.H[i]), sn = Math.sin(TR.H[i]);
+      for (let j = 0; j < NA; j++) {
+        const a = j / (NA - 1) * Math.PI, n = nz[j % 6](s + j * 37);
+        const end = j === 0 || j === NA - 1;
+        const rad = end ? 1 : 1 + (n - 0.5) * 0.3 + (jr() - 0.5) * 0.06;
+        const lx = sp(Math.cos(a), 0.3) * hw * rad;
+        const y = end ? -1 : sp(Math.sin(a), 0.35) * ch * (0.92 + n * 0.16) + (jr() - 0.5) * 0.8;
+        const k = (r * NA + j) * 3;
+        pos[k] = TR.X[i] - cs * lx; pos[k + 1] = y; pos[k + 2] = TR.Z[i] + sn * lx;
+        const cc = y < 3 ? CFLOOR.clone() : y > ch * 0.8 ? CTOP.clone() : CW[Math.floor(y / 4 + n * 3) % 4].clone();
+        cc.offsetHSL(0, 0, (jr() - 0.5) * 0.06);
+        col[k] = cc.r; col[k + 1] = cc.g; col[k + 2] = cc.b;
+      }
+    }
+    for (let r = 0; r < rings - 1; r++) for (let j = 0; j < NA - 1; j++) { const a = r * NA + j, b = a + 1, c = a + NA, d = c + 1; idx.push(a, c, b, b, c, d); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.setIndex(idx); g.computeVertexNormals();
+    CAVE_G.add(new THREE.Mesh(g, caveMat));
+  }
+  // ゆかと マグマの かわ
+  const tex = canvasTex(128, 256, (g, w, h) => {
+    g.fillStyle = '#ff6a10'; g.fillRect(0, 0, w, h); const r = rng(8);
+    for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(255,${200 + r() * 55 | 0},80,${0.3 + r() * 0.5})`; g.beginPath(); g.ellipse(r() * w, r() * h, 4 + r() * 10, 8 + r() * 18, 0, 0, 7); g.fill(); }
+    for (let i = 0; i < 30; i++) { g.fillStyle = `rgba(90,20,10,${0.3 + r() * 0.4})`; g.beginPath(); g.ellipse(r() * w, r() * h, 3 + r() * 8, 6 + r() * 12, 0, 0, 7); g.fill(); }
+  });
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  LAVA = { tex, mat: new THREE.MeshBasicMaterial({ map: tex, fog: false }) };
+  const fl = [], fc = [], fi = [], rv = [], ru = [], ri = [], NF = 7;
+  for (let i = 0; i < TR.n; i++) {
+    const s = i * TR.ds, base = TR.W[i] / 2 + 2, cs = Math.cos(TR.H[i]), sn = Math.sin(TR.H[i]);
+    for (let j = 0; j < NF; j++) {
+      const lx = lerp(-base, base, j / (NF - 1)), y = 0.05 + jr() * 0.4;
+      fl.push(TR.X[i] - cs * lx, y, TR.Z[i] + sn * lx);
+      const cc = CFLOOR.clone().offsetHSL(0, 0, (jr() - 0.5) * 0.08); fc.push(cc.r, cc.g, cc.b);
+    }
+    const rw = TR.W[i] * 0.16 + Math.sin(s * 0.04) * 1.5;
+    for (const e of [-1, 1]) { const lx = e * rw; rv.push(TR.X[i] - cs * lx, 0.7, TR.Z[i] + sn * lx); ru.push(e < 0 ? 0 : 1, s / 30); }
+    if (i < TR.n - 1) {
+      for (let j = 0; j < NF - 1; j++) { const a = i * NF + j; fi.push(a, a + NF, a + 1, a + 1, a + NF, a + NF + 1); }
+      const a = i * 2; ri.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+    }
+  }
+  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(fl, 3)); fg.setAttribute('color', new THREE.Float32BufferAttribute(fc, 3)); fg.setIndex(fi); fg.computeVertexNormals();
+  CAVE_G.add(new THREE.Mesh(fg, caveMat));
+  const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rv, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(ru, 2)); rg.setIndex(ri);
+  CAVE_G.add(new THREE.Mesh(rg, LAVA.mat));
+  // ひかる けっしょう（かべ）と つらら（てんじょう）
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Euler(), p = new V3(), sc = new V3();
+  const crG = new THREE.OctahedronGeometry(1, 0); crG.scale(0.5, 1.6, 0.5);
+  [[0x5fe8ff, 150], [0xff5fd8, 110], [0x9f7bff, 90]].forEach(([c, N], ci) => {
+    const im = new THREE.InstancedMesh(crG, new THREE.MeshBasicMaterial({ color: c }), N);
+    for (let i = 0; i < N; i++) {
+      const s = jr() * TR.L, side = jr() < 0.5 ? -1 : 1, hw = halfW(s) + 1, y = 1 + jr() * 18;
+      worldPos(s, side * hw * (1 - y / 120), y, p);
+      const k = 0.6 + jr() * 1.6; sc.set(k, k * (0.8 + jr()), k);
+      q.setFromEuler(e3.set((jr() - 0.5) * 1.2, jr() * 6, side * (0.4 + jr() * 0.6))); m4.compose(p, q, sc); im.setMatrixAt(i, m4);
+    }
+    CAVE_G.add(im);
+  });
+  const stG = new THREE.ConeGeometry(1, 1, 6); stG.rotateX(Math.PI); stG.translate(0, -0.5, 0);
+  const st = new THREE.InstancedMesh(stG, new THREE.MeshStandardMaterial({ color: 0x3e3352, flatShading: true }), 360);
+  for (let i = 0; i < 360; i++) {
+    const s = jr() * TR.L, i2 = Math.round(s / TR.ds), hw = halfW(s), lx = (jr() * 2 - 1) * hw * 0.85, len = 2 + jr() * jr() * 9;
+    worldPos(s, lx, TR.WH[Math.min(TR.n - 1, i2)] * 0.93 + 2, p);
+    sc.set(0.5 + len * 0.12, len, 0.5 + len * 0.12); q.identity(); m4.compose(p, q, sc); st.setMatrixAt(i, m4);
+  }
+  CAVE_G.add(st);
+  // でぐちの ひかり
+  { const f = frameAt(TR.exitS), d = new THREE.Mesh(new THREE.CircleGeometry(45, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }));
+    worldPos(TR.exitS, 0, 22, d.position); d.rotation.y = f.h + Math.PI; CAVE_G.add(d);
+    const gl = new THREE.Sprite(glowMat(0xfff4d0)); gl.scale.setScalar(140); worldPos(TR.exitS - 5, 0, 22, gl.position); CAVE_G.add(gl);
+    CAVE_EXIT = [d, gl]; d.visible = gl.visible = false; }   // でぐちの ひかりは ボスを たおしてから
+  TR = keep;
+})();
+
 /* ===================== こおりの ドラゴン ===================== */
 window.THREE = THREE;
 const loadJS = src => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
@@ -510,6 +637,7 @@ let dragonOK = true;
 try { await loadJS('./fly-models.js?v=20261217'); await loadJS('./ice-dragon.js?v=20261216'); } catch (e) { dragonOK = false; }
 const dragonG = new THREE.Group(); scene.add(dragonG);
 function fallbackDragon() { const d = new THREE.Group(); d.add(new THREE.Mesh(new THREE.ConeGeometry(1.5, 8, 6).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x3462d6 }))); d.userData = { update() {}, parts: { mouth: d } }; return d; }
+const dragonLight = new THREE.PointLight(0xffe2c0, 0, 90, 1.2); dragonLight.position.set(0, 4, 2); dragonG.add(dragonLight);
 const DRAGONS = {};
 for (const k of ['ice', 'fire']) {
   const mk = k === 'ice' ? (window.Models && Models.iceDragon) : (window.Models && Models.dragon);
@@ -527,7 +655,10 @@ function setHero(k) {
   document.body.classList.toggle('fireHero', k === 'fire');
   $('btnFire').querySelector('.ic').textContent = k === 'fire' ? '🔥' : '❄️';
   document.querySelectorAll('.hero').forEach(b => b.classList.toggle('sel', b.dataset.h === k));
-  MAT.shot.color.setHex(H().core); boltGlowMat.color.setHex(H().color);
+  MAT.shot.color.setHex(H().core); bGlow.color.setHex(H().color); bGlow2.color.setHex(H().color);
+  $('fireTx').textContent = H().label; $('rowBreathIc').textContent = H().icon;
+  $('rowBreathIc').style.background = k === 'fire' ? 'radial-gradient(circle at 40% 35%,#ffd080,#e0541a)' : 'radial-gradient(circle at 40% 35%,#7fdcff,#2a78c8)';
+  $('rowBreath').innerHTML = k === 'fire' ? '「炎」を はいて <ruby>敵<rt>てき</rt></ruby>を たおす。1ぱつが つよくて ばくはつ！ おしっぱなしで れんしゃ' : '「ブレス」で こおりを はいて <ruby>敵<rt>てき</rt></ruby>を たおす。おしっぱなしで れんしゃ！';
   SHOTS.forEach(sh => sh.g.children[1].material.color.setHex(H().color));
 }
 // かげ
@@ -545,9 +676,10 @@ const MAT = {
   lava: new THREE.MeshBasicMaterial({ color: 0xffa040 }),
   shot: new THREE.MeshBasicMaterial({ color: 0xe8fbff }),
   grass: new THREE.MeshStandardMaterial({ color: 0x6f8f3e, flatShading: true }),
+  caveRock: new THREE.MeshStandardMaterial({ color: 0x5a4a6e, flatShading: true, roughness: 0.9 }),
+  crystal: new THREE.MeshBasicMaterial({ color: 0x7ff0ff }),
+  ball: new THREE.MeshBasicMaterial({ color: 0xffb040 }),
 };
-const glowTex = canvasTex(64, 64, (g, w) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.3, 'rgba(170,235,255,.8)'); r.addColorStop(1, 'rgba(120,200,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); });
-const glowMat = c => new THREE.SpriteMaterial({ map: glowTex, color: c || 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
 function lumpy(geo, amt, seed) {
   const r = rng(seed || 1), p = geo.attributes.position, key = new Map();
   for (let i = 0; i < p.count; i++) {
@@ -602,6 +734,61 @@ function mkGolem(big) {
   return g;
 }
 
+function mkSpike(len, down, seed) {   // どうくつの いしの はしら（down＝てんじょうから さがる つらら）
+  const g = new THREE.Group();
+  const c = new THREE.Mesh(lumpy(new THREE.ConeGeometry(2.6, len, 7, 3), 0.7, seed), MAT.caveRock);
+  const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.7, 0), MAT.crystal);
+  if (down) { c.rotation.x = Math.PI; c.position.y = -len / 2; tip.position.y = -len + 0.3; } else { c.position.y = len / 2; tip.position.y = len - 0.3; }
+  g.add(c, tip); return g;
+}
+function mkIron() {   // てっきゅう ボス：まえが +z。うえの はんきゅうが うしろの ちょうつがいで ひらく
+  const R = CFG.iron.R, g = new THREE.Group();
+  const metal = new THREE.MeshStandardMaterial({ color: 0x9aa3b0, metalness: 0.55, roughness: 0.3, emissive: 0x1a1e26 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x3a3f48, metalness: 0.6, roughness: 0.5 });
+  const inner = new THREE.MeshBasicMaterial({ color: 0x6a0816, side: THREE.DoubleSide });
+  const toothM = new THREE.MeshStandardMaterial({ color: 0xf4f0e0, roughness: 0.35, emissive: 0x222018 });
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(R, 36, 18, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), metal));
+  const lowIn = new THREE.Mesh(new THREE.CircleGeometry(R * 0.97, 36), inner); lowIn.rotation.x = -Math.PI / 2; lowIn.position.y = 0.05; g.add(lowIn);
+  const tongue = new THREE.Mesh(new THREE.SphereGeometry(R * 0.45, 16, 10), new THREE.MeshStandardMaterial({ color: 0xe0506a, roughness: 0.6, emissive: 0x401018 }));
+  tongue.scale.set(1, 0.3, 1.3); tongue.position.set(0, 0.3, R * 0.05); g.add(tongue);
+  const band = new THREE.Mesh(new THREE.TorusGeometry(R * 0.93, 0.32, 8, 40), dark); band.rotation.x = Math.PI / 2; band.position.y = -R * 0.36; g.add(band);
+  for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, rv = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), metal); rv.position.set(Math.sin(a) * R * 0.96, -R * 0.36, Math.cos(a) * R * 0.96); g.add(rv); }
+  const hinge = new THREE.Group(); hinge.position.set(0, 0, -R); g.add(hinge);
+  const top = new THREE.Group(); top.position.set(0, 0, R); hinge.add(top);
+  top.add(new THREE.Mesh(new THREE.SphereGeometry(R, 36, 18, 0, Math.PI * 2, 0, Math.PI / 2), metal));
+  const topIn = new THREE.Mesh(new THREE.CircleGeometry(R * 0.97, 36), inner); topIn.rotation.x = Math.PI / 2; topIn.position.y = -0.05; top.add(topIn);
+  // ぎざぎざの は（うえと したで ずらして かみあわせる）
+  for (let i = 0; i < 16; i++) {
+    const a1 = (-0.66 + i / 15 * 1.32) * Math.PI, a2 = a1 + 0.044 * Math.PI, tl = 1.7 + (i % 2) * 0.8;
+    const t1 = new THREE.Mesh(new THREE.ConeGeometry(0.6, tl, 4), toothM); t1.position.set(Math.sin(a1) * R * 0.9, -tl / 2 + 0.1, Math.cos(a1) * R * 0.9); t1.rotation.x = Math.PI; top.add(t1);
+    if (i < 15) { const t2 = new THREE.Mesh(new THREE.ConeGeometry(0.6, tl, 4), toothM); t2.position.set(Math.sin(a2) * R * 0.88, tl / 2 - 0.1, Math.cos(a2) * R * 0.88); g.add(t2); }
+  }
+  // ギョロ目
+  const eyes = [];
+  [-1, 1].forEach(sd => {
+    const eg = new THREE.Group(); eg.position.set(sd * R * 0.4, R * 0.55, R * 0.62); top.add(eg);
+    const wm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25, emissive: 0x303030 });
+    const white = new THREE.Mesh(new THREE.SphereGeometry(R * 0.34, 22, 16), wm); eg.add(white);
+    const pupil = new THREE.Group(); eg.add(pupil);
+    const pm = new THREE.Mesh(new THREE.SphereGeometry(R * 0.15, 16, 12), new THREE.MeshBasicMaterial({ color: 0x0a0a0a })); pm.scale.z = 0.5; pm.position.z = R * 0.28; pupil.add(pm);
+    const hl = new THREE.Mesh(new THREE.SphereGeometry(R * 0.04, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); hl.position.set(R * 0.05, R * 0.05, R * 0.34); pupil.add(hl);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(R * 0.55, R * 0.1, R * 0.25), dark); brow.position.set(-sd * R * 0.02, R * 0.36, R * 0.12); brow.rotation.z = sd * 0.4; eg.add(brow);
+    eyes.push({ eg, pupil, wm });
+  });
+  // モヒカン
+  const mohM = [new THREE.MeshStandardMaterial({ color: 0xff2f92, emissive: 0x501030, roughness: 0.5 }), new THREE.MeshStandardMaterial({ color: 0xff7ac8, emissive: 0x501030, roughness: 0.5 })];
+  const N = 9;
+  for (let i = 0; i < N; i++) {
+    const th = (30 + i / (N - 1) * 130) * Math.PI / 180, dir = new V3(0, Math.sin(th), Math.cos(th));
+    const h = 2.2 + 2.6 * Math.sin(Math.PI * i / (N - 1));
+    const c = new THREE.Mesh(new THREE.ConeGeometry(1.0, h, 5), mohM[i % 2]); c.scale.x = 0.35;
+    c.quaternion.setFromUnitVectors(new V3(0, 1, 0), dir); c.position.copy(dir).multiplyScalar(R * 0.95 + h / 2 - 0.3); top.add(c);
+  }
+  const glow = new THREE.Sprite(glowMat(0xff4060)); glow.position.set(0, 1, R * 0.3); glow.scale.setScalar(0.01); g.add(glow);
+  g.userData = { hinge, eyes, glow };
+  return g;
+}
+
 /* ===================== とびもの・こなごな ===================== */
 const FX = [];
 const fxGeo = new THREE.TetrahedronGeometry(0.4, 0);
@@ -636,38 +823,70 @@ const ROCKS = [];
 for (let i = 0; i < 24; i++) {
   const g = new THREE.Group(); const m = new THREE.Mesh(lumpy(new THREE.DodecahedronGeometry(1.1, 0), 0.4, i + 50), MAT.rock); g.add(m);
   const l = new THREE.Mesh(new THREE.IcosahedronGeometry(0.5, 0), MAT.lava); l.position.set(0.5, 0.3, 0.5); g.add(l);
-  g.visible = false; scene.add(g); ROCKS.push({ g, v: new V3(), age: 0, alive: false, r: 1.3 });
+  g.visible = false; scene.add(g); ROCKS.push({ g, v: new V3(), age: 0, alive: false, r: 1.3, kind: 'rock' });
 }
-// かみなり（てきを つぎつぎ つないで あたる）。ぎざぎざの せんぶんを つなげて つくる
-const BOLT = { age: 99, life: 0.26, segs: [], flashes: [], n: 0 };
-const boltSegGeo = new THREE.CylinderGeometry(1, 1, 1, 5, 1, true);
-const boltCoreMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: false });
-const boltGlowMat = new THREE.MeshBasicMaterial({ color: 0x6fd0ff, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
-for (let i = 0; i < 260; i++) {
-  const core = new THREE.Mesh(boltSegGeo, boltCoreMat), glow = new THREE.Mesh(boltSegGeo, boltGlowMat);
-  core.visible = glow.visible = false; core.renderOrder = 4; glow.renderOrder = 3; core.frustumCulled = glow.frustumCulled = false; scene.add(core, glow); BOLT.segs.push({ core, glow });
+for (let i = 0; i < 30; i++) {   // てっきゅう ボスの たま（いわと おなじ しくみで とぶ）
+  const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.9, 1), MAT.ball)); const sp = new THREE.Sprite(glowMat(0xff7a30)); sp.scale.setScalar(4); g.add(sp);
+  g.visible = false; scene.add(g); ROCKS.push({ g, v: new V3(), age: 0, alive: false, r: 1.1, kind: 'ball' });
 }
-for (let i = 0; i < 14; i++) { const sp = new THREE.Sprite(glowMat(0xffffff)); sp.visible = false; sp.renderOrder = 5; scene.add(sp); BOLT.flashes.push(sp); }
-const UP = new V3(0, 1, 0), bD = new V3(), bP = new V3(), bQ = new V3(), bN1 = new V3(), bN2 = new V3();
-function boltSeg(a, b) {
-  if (BOLT.n >= BOLT.segs.length) return;
-  bD.subVectors(b, a); const len = bD.length(); if (len < 0.01) return; bD.divideScalar(len);
-  const sg = BOLT.segs[BOLT.n++];
-  sg.core.position.copy(a).addScaledVector(bD, len / 2); sg.glow.position.copy(sg.core.position);
-  sg.core.quaternion.setFromUnitVectors(UP, bD); sg.glow.quaternion.copy(sg.core.quaternion);
-  sg.core.scale.set(0.3, len, 0.3); sg.glow.scale.set(1.0, len, 1.0); sg.core.visible = sg.glow.visible = true;
+// てっきゅう ボスの レーザー
+const BEAM = new THREE.Group(), beamAim = new THREE.Group();
+const bmCore = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff0f4, transparent: true, depthWrite: false, fog: false }));
+const bmGlow = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 1, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xff2050, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+BEAM.add(bmCore, bmGlow); BEAM.visible = false; scene.add(BEAM);
+beamAim.add(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1, 6, 1, true), new THREE.MeshBasicMaterial({ color: 0xff3050, transparent: true, opacity: 0.6, depthWrite: false, fog: false }))); beamAim.visible = false; scene.add(beamAim);
+function placeBeam(obj, a, dir, len) { obj.position.copy(a).addScaledVector(dir, len / 2); obj.quaternion.setFromUnitVectors(UPV, dir); obj.scale.set(1, len, 1); }
+const UPV = new V3(0, 1, 0);
+// かみなり：ひかる ふとい みきに、ほそい えだわかれの パリパリを つける。まいフレーム かたちを かえて ちらつかせる
+const BOLT = { age: 99, life: 0.28, pts: null, n: 0, nb: 0, main: [], br: [], flashes: [] };
+const boltGeo = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true);
+const bCore = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: false });
+const bGlow = new THREE.MeshBasicMaterial({ color: 0x6fd0ff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+const bGlow2 = new THREE.MeshBasicMaterial({ color: 0x6fd0ff, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+const bBranch = new THREE.MeshBasicMaterial({ color: 0xeaf8ff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+const mkBM = (mat, ro) => { const m = new THREE.Mesh(boltGeo, mat); m.visible = false; m.renderOrder = ro; m.frustumCulled = false; scene.add(m); return m; };
+for (let i = 0; i < 180; i++) BOLT.main.push([mkBM(bCore, 6), mkBM(bGlow, 5), mkBM(bGlow2, 4)]);
+for (let i = 0; i < 520; i++) BOLT.br.push(mkBM(bBranch, 6));
+for (let i = 0; i < 14; i++) { const sp = new THREE.Sprite(glowMat(0xffffff)); sp.visible = false; sp.renderOrder = 7; scene.add(sp); BOLT.flashes.push(sp); }
+const boltLight = new THREE.PointLight(0xcfeeff, 0, 120, 1); scene.add(boltLight);
+const bD = new V3(), bQ = new V3(), bN1 = new V3(), bN2 = new V3(), bT = new V3();
+function cyl(m, a, b, r) {
+  bD.subVectors(b, a); const len = bD.length(); if (len < 0.01) { m.visible = false; return; } bD.divideScalar(len);
+  m.position.copy(a).addScaledVector(bD, len / 2); m.quaternion.setFromUnitVectors(UPV, bD); m.scale.set(r, len, r); m.visible = true;
 }
-function boltLink(a, b) {   // a→b を ぎざぎざに つなぐ
-  const dist = a.distanceTo(b), n = Math.max(3, Math.min(10, Math.round(dist / 5)));
-  bD.subVectors(b, a).normalize();
-  bN1.crossVectors(bD, UP); if (bN1.lengthSq() < 0.01) bN1.set(1, 0, 0); bN1.normalize(); bN2.crossVectors(bD, bN1).normalize();
-  const amp = Math.min(2.4, dist * 0.1);
-  bP.copy(a);
-  for (let i = 1; i <= n; i++) {
-    bQ.lerpVectors(a, b, i / n);
-    if (i < n) bQ.addScaledVector(bN1, (Math.random() - 0.5) * 2 * amp).addScaledVector(bN2, (Math.random() - 0.5) * 2 * amp);
-    boltSeg(bP, bQ); bP.copy(bQ);
+function perp(dir) { bN1.crossVectors(dir, UPV); if (bN1.lengthSq() < 0.01) bN1.set(1, 0, 0); bN1.normalize(); bN2.crossVectors(dir, bN1).normalize(); }
+function boltBranch(a, dir, len, depth) {   // ほそい えだ
+  const n = 3 + (Math.random() * 2 | 0), p0 = a.clone(), d = dir.clone();
+  for (let i = 0; i < n && BOLT.nb < BOLT.br.length; i++) {
+    perp(d); d.addScaledVector(bN1, (Math.random() - 0.5) * 1.1).addScaledVector(bN2, (Math.random() - 0.5) * 1.1).normalize();
+    const p1 = p0.clone().addScaledVector(d, len / n);
+    cyl(BOLT.br[BOLT.nb++], p0, p1, 0.09 * (1 - i / n * 0.5) / (depth + 1));
+    if (depth < 1 && Math.random() < 0.4) boltBranch(p1, d, len * 0.5, depth + 1);
+    p0.copy(p1);
   }
+}
+function boltLink(a, b) {   // a→b を ぎざぎざに つなぐ ふとい みき
+  const dist = a.distanceTo(b), n = clamp(Math.round(dist / 4), 3, 12), amp = Math.min(2.6, dist * 0.12);
+  const dir = new V3().subVectors(b, a).normalize(); perp(dir);
+  const n1 = bN1.clone(), n2 = bN2.clone();
+  let prev = a.clone();
+  for (let i = 1; i <= n; i++) {
+    const q = new V3().lerpVectors(a, b, i / n);
+    if (i < n) q.addScaledVector(n1, (Math.random() - 0.5) * 2 * amp).addScaledVector(n2, (Math.random() - 0.5) * 2 * amp);
+    if (BOLT.n < BOLT.main.length) { const [c, g1, g2] = BOLT.main[BOLT.n++]; cyl(c, prev, q, 0.3); cyl(g1, prev, q, 1.1); cyl(g2, prev, q, 2.4); }
+    if (i < n && Math.random() < 0.75) { bT.copy(dir).multiplyScalar(0.5).addScaledVector(n1, (Math.random() - 0.5) * 2).addScaledVector(n2, (Math.random() - 0.5) * 2).normalize(); boltBranch(q, bT, 2.5 + Math.random() * 6, 0); }
+    prev = q;
+  }
+}
+function boltHide() {
+  for (let i = 0; i < BOLT.n; i++) BOLT.main[i].forEach(m => m.visible = false);
+  for (let i = 0; i < BOLT.nb; i++) BOLT.br[i].visible = false;
+  BOLT.n = BOLT.nb = 0;
+}
+function boltDraw() {
+  boltHide();
+  MOUTH.getWorldPosition(BOLT.pts[0]);
+  for (let i = 0; i < BOLT.pts.length - 1; i++) boltLink(BOLT.pts[i], BOLT.pts[i + 1]);
 }
 
 /* ===================== ステージの なかみ =====================
@@ -676,20 +895,26 @@ function boltLink(a, b) {   // a→b を ぎざぎざに つなぐ
 const S = {
   phase: 'title', paused: false, frames: 0, t: 0, animT: 0,
   s: 0, x: 0, y: 12, vx: 0, vy: 0, v: CFG.speed,
-  hp: CFG.hp, inv: 0, charge: 0, boltT: 0, boltCD: 0, fireCD: 0, fireHeld: false,
-  kills: 0, enemyTotal: 0, hits: 0, gemsGot: 0, conts: 0,
+  hp: CFG.hp, inv: 0, charge: 0, boltOn: false, boltCD: 0, fireCD: 0, fireHeld: false, stage: 0, fade: 0, fadeTo: 0, zapT: 0,
+  kills: 0, bossKills: 0, enemyTotal: 0, hits: 0, gemsGot: 0, conts: 0,
   stick: { x: 0, y: 0 }, keys: {}, bossOn: false, bossDead: false, outroT: 0, downT: 0, shake: 0, result: null,
 };
 let ENTS = [];          // { type, s, x, y, mesh, alive, ... }
 let BOSS = null;
 const ROOT = new THREE.Group(); scene.add(ROOT);
 
+function addSwarm(add, r, s, hw, big) {   // コウモリの むれ（いっぺんに たくさん でる。かみなりで まとめて たおせる）
+  const C = CFG.swarm, nr = big ? C.bigN : C.n, n = nr[0] + Math.floor(r() * (nr[1] - nr[0] + 1));
+  const x0 = (r() * 2 - 1) * hw * 0.5, y0 = 9 + r() * 8;
+  for (let k = 0; k < n; k++) add('bat', s + r() * 16, clamp(x0 + (r() - 0.5) * C.spread, -hw, hw), clamp(y0 + (r() - 0.5) * 8, 4, 22), mkBat(), { hp: CFG.bat.hp, r: CFG.bat.r, enemy: true, oy: 0 });
+}
 function buildStage() {
   ENTS.forEach(e => e.mesh && ROOT.remove(e.mesh)); ENTS = [];
   if (BOSS) ROOT.remove(BOSS.mesh); BOSS = null;
-  const r = rng(2026);
+  const r = rng(2026 + S.stage * 99);
   const endS = TR.bossS - 320;
   const add = (type, s, x, y, mesh, extra) => { const e = Object.assign({ type, s, x, y, mesh, alive: true, t: r() * 10 }, extra || {}); if (mesh) ROOT.add(mesh); ENTS.push(e); return e; };
+  if (S.stage === 1) { buildCaveStage(add, r); return; }
   const archS = [];
   for (let s = 1050; s < endS; s += 280 + r() * 60) archS.push(s);
   archS.forEach((s, i) => { const f = frameAt(s), yb = 13 + r() * 5; const m = mkArch(f.w, 40 + i); add('arch', s, 0, yb, m, { th: 2.4 }); });
@@ -709,11 +934,7 @@ function buildStage() {
   // ハート
   [760, 1520, 2280].forEach(s => { if (s < endS) add('heart', s, (r() - 0.5) * 10, 10 + r() * 8, mkHeart()); });
   // コウモリの むれ
-  for (let s = 420; s < endS; s += 150 + r() * 60) {
-    if (nearArch(s)) s += 30;
-    const n = 3 + (r() < 0.4 ? 1 : 0), hw = halfW(s) - 6, x0 = (r() * 2 - 1) * hw * 0.6, y0 = 9 + r() * 10;
-    for (let k = 0; k < n; k++) add('bat', s + k * 4, x0 + (k - n / 2) * 3.2, y0 + (r() - 0.5) * 4, mkBat(), { hp: CFG.bat.hp, r: CFG.bat.r, enemy: true, oy: 0 });
-  }
+  for (let s = 400, idx = 0; s < endS; s += CFG.swarm.every[0] + r() * (CFG.swarm.every[1] - CFG.swarm.every[0]), idx++) addSwarm(add, r, nearArch(s) ? s + 30 : s, halfW(s) - 6, idx % 3 === 2);
   // いわの まもの（かべの だんに いて いわを なげる）
   let side = 1;
   for (let s = 980; s < endS - 40; s += 200 + r() * 70) {
@@ -724,11 +945,39 @@ function buildStage() {
   }
   // はしらの なかに うまった けっしょうは うえに だす
   ENTS.filter(e => e.type === 'gem').forEach(g => ENTS.forEach(p => { if (p.type === 'pillar' && Math.abs(p.s - g.s) < 6 && Math.abs(p.x - g.x) < 5 && g.y < p.h + 2) g.y = p.h + 4; }));
-  S.enemyTotal = ENTS.filter(e => e.enemy).length;
+  S.enemyTotal += ENTS.filter(e => e.enemy).length;
   // ボス
   const bm = mkGolem(true); bm.scale.setScalar(CFG.boss.scale);
-  BOSS = { type: 'boss', s: TR.bossS, x: 0, y: 0, mesh: bm, hp: CFG.boss.hp, cd: 2.5, gemCD: 2, alive: true, r: 1.8 * CFG.boss.scale, hitT: 0, dieT: 0, t: 0, enemy: true };
+  BOSS = { type: 'boss', kind: 'rock', s: TR.bossS, x: 0, y: 0, mesh: bm, hp: CFG.boss.hp, maxHp: CFG.boss.hp, cd: 2.5, gemCD: 2, alive: true, r: 1.8 * CFG.boss.scale, hitT: 0, dieT: 0, t: 0, enemy: true };
   ROOT.add(bm);
+  placeAll();
+}
+function buildCaveStage(add, r) {
+  const endS = TR.bossS - 300;
+  // いしの はしら（ゆか）と つらら（てんじょう）
+  for (let s = 220; s < endS; s += 60 + r() * 45) {
+    const hw = halfW(s) - 4, x = (r() * 2 - 1) * hw, i2 = Math.min(TR.n - 1, Math.round(s / TR.ds));
+    if (r() < 0.5) { const h = 8 + r() * 10; add('pillar', s, x, 0, mkSpike(h, false, s | 0), { h }); }
+    else { const ceil = TR.WH[i2] * 0.92, len = 8 + r() * 9; add('stalac', s, x, ceil - len, mkSpike(len, true, s | 0), { ceil }); }
+  }
+  for (let s = 160; s < endS; s += 110 + r() * 40) {
+    const hw = halfW(s) - 5; let x = (r() * 2 - 1) * hw, y = 6 + r() * 12; const dx = (r() - 0.5) * 5, dy = (r() - 0.5) * 4;
+    for (let k = 0; k < 3; k++) add('gem', s + k * 7, clamp(x + dx * k, -hw, hw), clamp(y + dy * k, 5, 20), mkGem());
+  }
+  [800, 1600].forEach(s => { if (s < endS) add('heart', s, (r() - 0.5) * 10, 10 + r() * 6, mkHeart()); });
+  for (let s = 330, idx = 0; s < endS; s += 120 + r() * 50, idx++) addSwarm(add, r, s, halfW(s) - 6, idx % 2 === 1);
+  let side = 1;
+  for (let s = 700; s < endS - 40; s += 260 + r() * 80) { const hw = halfW(s), m = mkGolem(false); m.scale.setScalar(1.15); add('golem', s, side * (hw - 3), 0, m, { hp: CFG.golem.hp, r: CFG.golem.r, enemy: true, cd: 1 + r() * 1.5, side }); side = -side; }
+  ENTS.filter(e => e.type === 'gem').forEach(g => ENTS.forEach(p => {
+    if (Math.abs(p.s - g.s) > 6 || Math.abs(p.x - g.x) > 5) return;
+    if (p.type === 'pillar' && g.y < p.h + 2) g.y = p.h + 4;
+    if (p.type === 'stalac' && g.y > p.y - 2) g.y = Math.max(5, p.y - 4);
+  }));
+  S.enemyTotal += ENTS.filter(e => e.enemy).length;
+  const C = CFG.iron;
+  BOSS = { type: 'boss', kind: 'iron', home: TR.bossS, s: TR.bossS, ds: 0, x: 0, y: C.y, mesh: mkIron(), hp: C.hp, maxHp: C.hp, gemCD: 2, alive: true, r: C.R, hitT: 0, dieT: 0, t: 0, enemy: true,
+    st: 'wait', stT: 0, mo: 0, fireCD: 0, aim: new V3(), sx: 0, sy: 0, clinkT: 0 };
+  ROOT.add(BOSS.mesh);
   placeAll();
 }
 
@@ -736,11 +985,11 @@ function buildStage() {
 function renderHUD() {
   let h = ''; for (let i = 0; i < CFG.hp; i++) h += `<span class="${i < S.hp ? '' : 'off'}">❤️</span>`;
   $('hearts').innerHTML = h;
-  const pct = Math.round(S.charge), ready = S.charge >= 100 && S.boltT <= 0;
-  $('chargeFill').style.width = pct + '%'; $('charge').classList.toggle('full', S.charge >= 100);
-  $('chargeTx').textContent = S.boltT > 0 ? 'かみなり！' : S.charge >= 100 ? 'まんたん！' : '';
-  const bb = $('btnBolt'); bb.style.setProperty('--p', pct + '%'); bb.classList.toggle('ready', ready); bb.classList.toggle('firing', S.boltT > 0);
-  $('lzTxt').textContent = S.boltT > 0 ? 'ドーン！' : ready ? 'かみなり' : pct + '%';
+  const pct = Math.round(S.charge), ready = S.charge >= 100 && !S.boltOn;
+  $('chargeFill').style.width = pct + '%'; $('charge').classList.toggle('full', S.charge >= 100 || S.boltOn);
+  $('chargeTx').textContent = S.boltOn ? 'かみなり！' : S.charge >= 100 ? 'まんたん！' : '';
+  const bb = $('btnBolt'); bb.style.setProperty('--p', pct + '%'); bb.classList.toggle('ready', ready); bb.classList.toggle('firing', S.boltOn);
+  $('lzTxt').textContent = S.boltOn ? 'かみなり中' : ready ? 'かみなり' : pct + '%';
   $('kills').textContent = `たおした ${S.kills}`;
 }
 let statusTimer = 0;
@@ -760,17 +1009,17 @@ function stepPlayer(dt, auto) {
   let ix, iy;
   if (auto) { ix = Math.sin(S.t * 0.45) * 0.5; iy = Math.sin(S.t * 0.31) * 0.4; }
   else { const v = inputVec(); ix = v.x; iy = v.y; }
-  const kx = Math.min(1, dt * 7);
-  S.vx += (ix * CFG.moveX - S.vx) * kx; S.vy += (iy * CFG.moveY - S.vy) * kx;
+  const hm = H().move, kx = Math.min(1, dt * hm.acc);   // ほのおは acc が ちいさいので すべる
+  S.vx += (ix * hm.x - S.vx) * kx; S.vy += (iy * hm.y - S.vy) * kx;
   S.x += S.vx * dt; S.y += S.vy * dt;
   const hw = halfW(S.s) - CFG.wallPad;
   if (S.x > hw) { S.x = hw; S.vx = Math.min(0, S.vx); } if (S.x < -hw) { S.x = -hw; S.vx = Math.max(0, S.vx); }
-  const yMax = S.phase === 'outro' ? 80 : CFG.yMax;
+  const yMax = S.stage === 1 ? CFG.cave.yMax : CFG.yMax;
   S.y = clamp(S.y, CFG.yMin, yMax);
   // まえへ
-  let tv = CFG.speed;
+  let tv = CFG.speed * (S.phase === 'title' ? 1 : hm.fwd);
   if (S.phase === 'play' && !S.bossDead && S.s > TR.stopS - 40) tv = CFG.speed * clamp((TR.stopS - S.s) / 40, 0, 1);
-  if (S.phase === 'outro') tv = CFG.speed * 1.4;
+  if (S.phase === 'outro') tv = CFG.speed * (S.outroT > 1.2 ? 2.3 : 1);
   if (S.phase === 'title') tv = 15;
   S.v += (tv - S.v) * Math.min(1, dt * 2);
   S.s += S.v * dt;
@@ -797,9 +1046,9 @@ const camPos = new V3(), camLook = new V3(); let camInit = false;
 function stepCam(dt) {
   const C = CFG.cam;
   const behind = S.s - C.back;
-  worldPos(behind, S.x * 0.6, S.y * 0.75 + C.up + (S.phase === 'outro' ? S.outroT * 2 : 0), tmp);
+  worldPos(behind, S.x * 0.6, S.y * 0.75 + C.up, tmp);
   worldPos(S.s + C.look, S.x * 0.75, S.y * 0.85 + 1, tmp2);
-  if (S.bossOn && !S.bossDead) { tmp2.lerp(worldPos(BOSS.s, BOSS.x * 0.5, 2.7 * CFG.boss.scale, MW), 0.25); }
+  if (S.bossOn && !S.bossDead) { tmp2.lerp(worldPos(BOSS.s, BOSS.x * 0.5, bossY(), MW), 0.25); }
   const k = camInit ? 1 - Math.exp(-dt * 7) : 1; camInit = true;
   camPos.lerp(tmp, k); camLook.lerp(tmp2, k);
   camera.position.copy(camPos);
@@ -833,26 +1082,32 @@ function damage(e, d, byBolt) {
   if (!e.alive) return;
   if (e.type === 'boss') {
     if (BOSS.dieT > 0) return;
+    if (BOSS.kind === 'iron' && BOSS.mo < 0.45) {   // くちが とじていると カキン！と はじく
+      if (BOSS.clinkT <= 0) { SND.clink(); BOSS.clinkT = 0.12; burst(entWorld(BOSS, new V3()), 4, 'gold', 9, 0.4, 0); }
+      return;
+    }
+    if (!byBolt && BOSS.kind === 'rock') d *= CFG.boss.breathK;
     BOSS.hp -= d; BOSS.hitT = 0.12;
     if (BOSS.hp <= 0) { BOSS.hp = 0; bossDie(); }
-    $('bossFill').style.width = (BOSS.hp / CFG.boss.hp * 100).toFixed(1) + '%';
+    $('bossFill').style.width = (BOSS.hp / BOSS.maxHp * 100).toFixed(1) + '%';
     return;
   }
   e.hp -= d; e.hitT = 0.12;
   if (e.hp <= 0) killEnemy(e, byBolt);
 }
 function entWorld(e, out) {
-  if (e.type === 'boss') return worldPos(e.s, e.x, 2.7 * CFG.boss.scale, out);
+  if (e.type === 'boss') return e.kind === 'iron' ? worldPos(e.s - (e.mo > 0.3 ? CFG.iron.R * 0.7 : 0), e.x, e.y + (e.mo > 0.3 ? 1 : 0), out) : worldPos(e.s, e.x, 2.7 * CFG.boss.scale, out);
   if (e.type === 'golem') return worldPos(e.s, e.x - e.side * 0.6, e.y + 2.8, out);
   return worldPos(e.s, e.x, e.y + (e.oy || 0), out);
 }
+function bossY() { return BOSS && BOSS.kind === 'iron' ? BOSS.y : 2.7 * CFG.boss.scale; }
 function findTarget() {
   let best = null, bd = 1e9;
   const list = S.bossOn && BOSS.alive ? ENTS.concat([BOSS]) : ENTS;
   for (const e of list) {
     if (!e.enemy || !e.alive) continue;
     const ds = e.s - S.s; if (ds < 4 || ds > 95) continue;
-    const ey = e.type === 'boss' ? 2.7 * CFG.boss.scale : e.type === 'golem' ? e.y + 2.8 : e.y;
+    const ey = e.type === 'boss' ? bossY() : e.type === 'golem' ? e.y + 2.8 : e.y;
     if (Math.abs(e.x - S.x) > 7 + ds * 0.4 || Math.abs(ey - S.y) > 7 + ds * 0.35) continue;
     if (ds < bd) { bd = ds; best = e; }
   }
@@ -900,9 +1155,9 @@ function hitShot(sh, e) {   // ブレスが あたった（ほのおは ばく�
   }
   for (const rk of ROCKS) if (rk.alive && rk.g.position.distanceTo(at) < sp.splash) breakRock(rk);
 }
-function breakRock(rk) { rk.alive = false; rk.g.visible = false; burst(rk.g.position, 8, 'rock', 9, 0.9, 10); SND.pop(); }
-function throwRock(from, speed, spread) {
-  const rk = ROCKS.find(q => !q.alive); if (!rk) return;
+function breakRock(rk) { rk.alive = false; rk.g.visible = false; burst(rk.g.position, 8, rk.kind === 'ball' ? 'fire' : 'rock', 9, 0.9, rk.kind === 'ball' ? 0 : 10); SND.pop(); }
+function throwRock(from, speed, spread, kind) {
+  const rk = ROCKS.find(q => !q.alive && q.kind === (kind || 'rock')); if (!rk) return;
   const dist = from.distanceTo(PW), T = dist / speed;
   worldPos(S.s + S.v * T, S.x + (spread || 0), S.y + (spread ? (Math.random() - 0.5) * 4 : 0), tmp);
   rk.v.subVectors(tmp, from).normalize().multiplyScalar(speed);
@@ -918,16 +1173,16 @@ function stepRocks(dt) {
 }
 function useBolt() {
   if (S.phase !== 'play' || S.paused) return false;
-  if (S.charge < 100 || S.boltT > 0) return false;
-  S.charge = 0; S.boltT = CFG.bolt.time; S.boltCD = 0; renderHUD();
+  if (S.charge < 100 || S.boltOn) return false;
+  S.boltOn = true; S.boltCD = 0; renderHUD();
   return true;
 }
-function boltStrike() {   // いちど うつ：いちばん ちかい てきから、ちかくの てきへ つぎつぎ とびうつる
+function boltStrike() {   // いちど うつ：いちばん ちかい てきから、ちかくの てきへ つぎつぎ とびうつる。てきが いなければ うたない
   const hero = H(), B = CFG.bolt;
   MOUTH.getWorldPosition(MW);
   const list = [];
   for (const e of ENTS) if (e.enemy && e.alive && e.s - S.s > -4 && e.s - S.s < B.reach) list.push(e);
-  if (S.bossOn && BOSS.alive && BOSS.dieT <= 0) list.push(BOSS);
+  if (S.bossOn && BOSS.alive && BOSS.dieT <= 0 && (BOSS.kind !== 'iron' || BOSS.mo > 0.45)) list.push(BOSS);
   const used = new Set(), chain = []; let cur = MW.clone();
   while (chain.length < hero.chain) {
     let best = null, bp = null, bd = chain.length ? B.chainR : B.reach;
@@ -935,27 +1190,34 @@ function boltStrike() {   // いちど うつ：いちばん ちかい てきか
     if (!best) break;
     used.add(best); chain.push({ e: best, p: bp }); cur = bp;
   }
-  for (let i = 0; i < BOLT.n; i++) BOLT.segs[i].core.visible = BOLT.segs[i].glow.visible = false;
-  BOLT.n = 0; BOLT.age = 0;
-  let from = MW.clone(); const pts = [from];
-  if (!chain.length) { const end = worldPos(S.s + 40, S.x, Math.max(S.y - 4, 1), new V3()); boltLink(from, end); pts.push(end); }
-  else chain.forEach(({ p }) => { boltLink(from, p); from = p; pts.push(p); });
-  BOLT.flashes.forEach((sp, i) => { sp.visible = i < pts.length; if (sp.visible) { sp.position.copy(pts[i]); sp.scale.setScalar(i ? 3.6 : 2.4); sp.material.color.setHex(i ? 0xffffff : hero.color); } });
-  chain.forEach(({ e, p }) => { burst(p, 5, hero.fx, 8, 0.7, 4); if (e.type === 'boss') damage(BOSS, hero.bossDmg); else damage(e, 99, true); });
-  for (const rk of ROCKS) if (rk.alive && rk.g.position.distanceTo(PW) < B.rockR) breakRock(rk);   // ちかくの いわは まもる
-  SND.zap(); S.shake = Math.max(S.shake, 0.22);
+  if (!chain.length) return false;
+  BOLT.pts = [MW.clone()].concat(chain.map(c => c.p)); BOLT.age = 0;
+  BOLT.flashes.forEach((sp, i) => { sp.visible = i < BOLT.pts.length; if (sp.visible) { sp.position.copy(BOLT.pts[i]); sp.scale.setScalar(i ? 4.5 : 3); sp.material.color.setHex(i ? 0xffffff : hero.color); } });
+  boltDraw();
+  chain.forEach(({ e, p }) => { burst(p, 6, hero.fx, 9, 0.7, 4); if (e.type === 'boss') damage(BOSS, hero.bossDmg, true); else damage(e, 99, true); });
+  for (const rk of ROCKS) if (rk.alive && rk.g.position.distanceTo(PW) < B.rockR) breakRock(rk);   // ちかくの いわ・たまは まもる
+  SND.zap(); S.shake = Math.max(S.shake, 0.3); S.zapT = 0.12;
+  return true;
 }
 function stepBolt(dt) {
-  if (S.boltT > 0) {
-    S.boltT -= dt; S.boltCD -= dt;
-    if (S.boltCD <= 0) { S.boltCD = CFG.bolt.every; boltStrike(); }
-    if (S.boltT <= 0) { S.boltT = 0; renderHUD(); }
+  if (S.boltOn) {
+    S.boltCD -= dt;
+    if (S.boltCD <= 0) {
+      if (boltStrike()) { S.boltCD = CFG.bolt.every; S.charge = Math.max(0, S.charge - CFG.bolt.cost); if (S.charge <= 0.01) { S.charge = 0; S.boltOn = false; } renderHUD(); }
+      else S.boltCD = 0.08;   // てきが いないときは うたずに まつ（ゲージは へらない）
+    }
   }
-  if (BOLT.n) {
+  if (BOLT.pts) {
     BOLT.age += dt; const k = BOLT.age / BOLT.life;
-    if (k >= 1) { for (let i = 0; i < BOLT.n; i++) BOLT.segs[i].core.visible = BOLT.segs[i].glow.visible = false; BOLT.n = 0; BOLT.flashes.forEach(sp => sp.visible = false); }
-    else { boltCoreMat.opacity = 1 - k * k; boltGlowMat.opacity = 0.55 * (1 - k); BOLT.flashes.forEach(sp => { if (sp.visible) sp.material.opacity = 1 - k; }); }
+    if (k >= 1) { boltHide(); BOLT.pts = null; BOLT.flashes.forEach(sp => sp.visible = false); boltLight.intensity = 0; }
+    else {
+      boltDraw();
+      const f = 1 - k; bCore.opacity = Math.min(1, f * 1.4); bGlow.opacity = 0.55 * f; bGlow2.opacity = 0.22 * f; bBranch.opacity = 0.95 * f * (0.6 + Math.random() * 0.4);
+      BOLT.flashes.forEach(sp => { if (sp.visible) sp.material.opacity = f; });
+      boltLight.position.copy(BOLT.pts[Math.min(1, BOLT.pts.length - 1)]); boltLight.intensity = 80 * f;
+    }
   }
+  if (S.zapT > 0) { S.zapT -= dt; $('zap').style.opacity = Math.max(0, S.zapT / 0.12 * 0.18).toFixed(3); }
 }
 
 function stepEnts(dt) {
@@ -986,6 +1248,9 @@ function stepEnts(dt) {
       case 'arch':
         if (Math.abs(ds) < 4.2 && Math.abs(e.y - S.y) < e.th + 1.0) hitPlayer('arch');
         break;
+      case 'stalac':
+        if (Math.abs(ds) < 3.4 && Math.abs(e.x - S.x) < 3.6 && S.y > e.y - 1.2) hitPlayer('stalac');
+        break;
       case 'bat': {
         if (ds > 95 || S.phase !== 'play') break;
         if (ds < -15) break;
@@ -1014,13 +1279,14 @@ function placeAll() {
   for (const e of ENTS) {
     if (!e.alive || !e.mesh) continue;
     const ds = e.s - S.s;
-    e.mesh.visible = ds > -40 && ds < 520;
+    e.mesh.visible = ds > -40 && ds < (e.type === 'bat' ? 320 : 520);
     if (!e.mesh.visible) continue;
     const f = frameAt(e.s);
     switch (e.type) {
       case 'gem': case 'heart':
         worldPos(e.s, e.x, e.y + Math.sin(e.t * 2.5) * 0.4, e.mesh.position); e.mesh.rotation.y = e.t * 2.2; break;
       case 'pillar': worldPos(e.s, e.x, 0, e.mesh.position); e.mesh.rotation.y = f.h; break;
+      case 'stalac': worldPos(e.s, e.x, e.ceil, e.mesh.position); e.mesh.rotation.y = f.h; break;
       case 'arch': worldPos(e.s, 0, e.y, e.mesh.position); e.mesh.rotation.y = f.h; break;
       case 'bat': {
         entWorld(e, e.mesh.position); e.mesh.rotation.y = f.h + Math.PI;
@@ -1042,6 +1308,7 @@ function placeAll() {
 
 /* ===================== ボス ===================== */
 function placeBoss() {
+  if (BOSS.kind === 'iron') return placeIron();
   const B = BOSS, f = frameAt(B.s);
   B.mesh.visible = B.s - S.s < 560;
   worldPos(B.s, B.x, B.dieT > 0 ? -B.dieT * 10 : 0, B.mesh.position);
@@ -1053,6 +1320,7 @@ function placeBoss() {
 }
 function stepBoss(dt) {
   const B = BOSS; if (!B) return;
+  if (B.kind === 'iron') return stepIron(dt);
   B.t += dt; if (B.hitT > 0) B.hitT -= dt;
   if (!S.bossOn && S.phase === 'play' && S.s > TR.stopS - 160) {
     S.bossOn = true; $('bossBar').hidden = false; $('prog').hidden = true; SND.roar(); S.shake = 1.5;
@@ -1069,37 +1337,132 @@ function stepBoss(dt) {
     B.throwT -= dt;
     if (B.throwT <= 0) {
       worldPos(B.s, B.x + (B.hand ? -1 : 1) * 1.8 * CFG.boss.scale, 4.5 * CFG.boss.scale, tmp); const from = tmp.clone();
-      const n = rage ? 3 : 2;
-      for (let i = 0; i < n; i++) throwRock(from, CFG.boss.rockSpeed, (i - (n - 1) / 2) * 6 + (Math.random() - 0.5) * 2);
+      const n = rage ? 5 : 3;
+      for (let i = 0; i < n; i++) throwRock(from, CFG.boss.rockSpeed, (i - (n - 1) / 2) * 5 + (Math.random() - 0.5) * 2);
+      if (rage) { S.shake = Math.max(S.shake, 0.8); for (let i = 0; i < 3; i++) { worldPos(S.s + 25 + Math.random() * 20, S.x + (Math.random() - 0.5) * 18, 50, tmp); throwRock(tmp.clone(), 30, (Math.random() - 0.5) * 8); } }   // いわの あめ
     }
   }
-  // けっしょうを まえから ながす（ボスと たたかう あいだも レーザーを つかえるように）
-  if (atStop) {
-    B.gemCD -= dt;
-    if (B.gemCD <= 0) {
-      B.gemCD = CFG.boss.gemEvery;
-      const hw = halfW(S.s) - 8;
-      const e = { type: 'gem', s: S.s + 45, x: clamp(S.x + (Math.random() - 0.5) * 16, -hw, hw), y: clamp(S.y + (Math.random() - 0.5) * 10, 5, 24), mesh: mkGem(), alive: true, t: 0, vs: -9 };
-      ROOT.add(e.mesh); ENTS.push(e);
-    }
-  }
+  bossGems(dt, atStop);
   // ボスに ぶつかる
   entWorld(B, tmp); if (tmp.distanceTo(PW) < B.r + 1.5) hitPlayer('boss');
 }
+function bossGems(dt, atStop) {   // ボスと たたかう あいだは けっしょうを まえから ながす（かみなりを ためられるように）
+  const B = BOSS; if (!atStop) return;
+  B.gemCD -= dt;
+  if (B.gemCD <= 0) {
+    B.gemCD = CFG.boss.gemEvery;
+    const hw = halfW(S.s) - 8, top = S.stage === 1 ? CFG.cave.yMax - 2 : 24;
+    const e = { type: 'gem', s: S.s + 45, x: clamp(S.x + (Math.random() - 0.5) * 16, -hw, hw), y: clamp(S.y + (Math.random() - 0.5) * 10, 5, top), mesh: mkGem(), alive: true, t: 0, vs: -9 };
+    ROOT.add(e.mesh); ENTS.push(e);
+  }
+}
+/* ----- てっきゅう ボス -----
+   st：wait → idle →（open：くちを あけて たまを うつ／laser：ためて レーザー／rush：めが あかく なって つっこむ）→ idle …
+   くちが ひらいている（mo > 0.45）ときだけ ダメージが はいる。B.s ＝ home ＋ ds（つっこむと ds が マイナス） */
+const irV = new V3(), irD = new V3();
+function ironMouth(out) { return worldPos(BOSS.s - CFG.iron.R * 0.8, BOSS.x, BOSS.y + 1, out); }
+function ironPick() {
+  const B = BOSS, C = CFG.iron, r = Math.random();
+  if (r < 0.36) { B.st = 'open'; B.stT = C.openTime; B.fireCD = 0.5; }
+  else if (r < 0.68) { B.st = 'laser'; B.stT = C.laserCharge + C.laserFire; B.aim.copy(PW); SND.charge(); }
+  else { B.st = 'rush'; B.stT = C.rushTime; B.rt = { ds: S.s + 2 - B.home, x: S.x, y: S.y }; SND.roar(); }
+}
+const segDist = (P, A, D, L) => { const t = clamp(irV.subVectors(P, A).dot(D), 0, L); return irV.copy(A).addScaledVector(D, t).distanceTo(P); };
+function stepIron(dt) {
+  const B = BOSS, C = CFG.iron;
+  B.t += dt; if (B.hitT > 0) B.hitT -= dt; if (B.clinkT > 0) B.clinkT -= dt;
+  if (!S.bossOn && S.phase === 'play' && S.s > TR.stopS - 160) {
+    S.bossOn = true; $('bossBar').hidden = false; $('prog').hidden = true; SND.roar(); S.shake = 1.5;
+    say('てっきゅう ボス！ くちの なかを ねらえ！', 3); B.st = 'idle'; B.stT = 2.5;
+  }
+  if (B.dieT > 0) {
+    B.dieT += dt; B.y = Math.max(-4, B.y - dt * 6 * B.dieT); BEAM.visible = beamAim.visible = false;
+    if (Math.random() < 0.5) { worldPos(B.s, B.x + (Math.random() - 0.5) * 10, B.y + Math.random() * 8, tmp); burst(tmp, 3, Math.random() < 0.5 ? 'gold' : 'fire', 14, 1, 6); }
+    return;
+  }
+  let moT = 0, follow = 1.2;
+  const rage = B.hp < B.maxHp * 0.5, sp = rage ? 1.35 : 1;
+  if (S.bossOn && S.phase === 'play') {
+    B.stT -= dt * sp;
+    switch (B.st) {
+      case 'idle': if (B.stT <= 0) ironPick(); break;
+      case 'open':
+        moT = 1; follow = 0.8; B.fireCD -= dt * sp;
+        if (B.fireCD <= 0) {   // たまを おうぎがたに うつ
+          B.fireCD = 0.55; const n = rage ? 5 : 3, from = ironMouth(new V3());
+          for (let i = 0; i < n; i++) throwRock(from, C.bullet, (i - (n - 1) / 2) * 4, 'ball');
+          SND.throwR();
+        }
+        if (B.stT <= 0) { B.st = 'idle'; B.stT = C.idle / sp; }
+        break;
+      case 'laser': {
+        moT = 1; follow = 0.3;
+        const from = ironMouth(new V3());
+        if (B.stT > C.laserFire) {   // ためる：ほそい ねらいの せんと、くちの なかが ひかる
+          beamAim.visible = true; irD.subVectors(B.aim, from).normalize(); placeBeam(beamAim, from, irD, 160);
+        } else {
+          if (!BEAM.visible) SND.beam();
+          beamAim.visible = false; BEAM.visible = true;
+          irV.subVectors(PW, B.aim); const mv = C.laserSweep * dt; if (irV.length() > mv) irV.setLength(mv); B.aim.add(irV);   // ゆっくり おいかける
+          irD.subVectors(B.aim, from).normalize(); placeBeam(BEAM, from, irD, 160);
+          const fl = 0.85 + Math.random() * 0.3; bmGlow.scale.x = bmGlow.scale.z = fl;
+          if (segDist(PW, from, irD, 160) < 1.9) hitPlayer('laser');
+        }
+        if (B.stT <= 0) { B.st = 'idle'; B.stT = C.idle / sp; BEAM.visible = beamAim.visible = false; }
+        break;
+      }
+      case 'rush': {
+        const T = C.rushTime, el = T - B.stT;   // 0〜0.6 ためる、0.6〜1.0 つっこむ、1.0〜1.3 かみつく、そのあと もどる
+        follow = 0;
+        if (el < 0.6) { B.sx = (Math.random() - 0.5) * 0.8; B.sy = (Math.random() - 0.5) * 0.8; }
+        else if (el < 1.0) { const k = (el - 0.6) / 0.4; B.ds = lerp(0, B.rt.ds, k * k); B.x = lerp(B.x, B.rt.x, k); B.y = lerp(B.y, B.rt.y, k); moT = 1; B.sx = B.sy = 0; }
+        else if (el < 1.3) { moT = el < 1.15 ? 1 : 0; if (!B.chomp && el > 1.15) { B.chomp = true; SND.clink(); S.shake = 1; } }
+        else { B.ds = B.rt.ds * clamp(B.stT / (T - 1.3), 0, 1); }
+        if (B.stT <= 0) { B.ds = 0; B.chomp = false; B.st = 'idle'; B.stT = C.idle / sp; }
+        break;
+      }
+    }
+    bossGems(dt, S.s > TR.stopS - 5);
+  }
+  const tx = S.x * 0.6 + Math.sin(B.t * 0.6) * 8, ty = clamp(S.y + 2 + Math.sin(B.t * 0.9) * 3, 9, 22);
+  if (follow) { B.x += (tx - B.x) * Math.min(1, dt * follow); B.y += (ty - B.y) * Math.min(1, dt * follow); }
+  B.mo += (moT - B.mo) * Math.min(1, dt * (B.st === 'rush' ? 16 : 5));
+  B.s = B.home + B.ds;
+  B.r = B.mo > 0.45 ? C.R * 0.8 : C.R;
+  if (S.bossOn && S.phase === 'play' && worldPos(B.s, B.x, B.y, tmp).distanceTo(PW) < C.R + 1.2) hitPlayer('boss');
+}
+function placeIron() {
+  const B = BOSS, f = frameAt(B.s), u = B.mesh.userData, C = CFG.iron;
+  B.mesh.visible = B.s - S.s < 600 && B.dieT < 3;
+  worldPos(B.s, B.x + (B.sx || 0), B.y + (B.sy || 0) + Math.sin(B.t * 2) * 0.4, B.mesh.position);
+  B.mesh.rotation.set(Math.sin(B.t * 1.3) * 0.06 + (B.dieT > 0 ? B.dieT * 0.5 : 0), f.h + Math.PI + Math.sin(B.t * 0.8) * 0.12, B.dieT > 0 ? B.dieT * 0.3 : 0);
+  u.hinge.rotation.x = -B.mo * 0.95;
+  const angry = (B.st === 'rush' && C.rushTime - B.stT < 1.0) || B.hitT > 0;
+  u.eyes.forEach(E => {
+    E.eg.updateMatrixWorld(true); const d = E.eg.worldToLocal(PW.clone()).normalize(); if (d.z < 0.2) { d.z = 0.2; d.normalize(); }
+    E.pupil.quaternion.setFromUnitVectors(new V3(0, 0, 1), d);
+    E.wm.color.setHex(angry ? 0xff7070 : 0xffffff);
+  });
+  const charging = B.st === 'laser' && B.stT > C.laserFire;
+  const gs = charging ? 3 + (1 - (B.stT - C.laserFire) / C.laserCharge) * 9 : B.st === 'laser' ? 10 + Math.random() * 2 : B.mo > 0.3 ? 4 : 0.01;
+  u.glow.scale.setScalar(gs); u.glow.visible = gs > 0.1;
+  B.mesh.scale.setScalar(B.hitT > 0 ? 1.04 : 1);
+}
 function bossDie() {
-  BOSS.dieT = 0.001; BOSS.alive = false; S.bossDead = true; S.kills++;
-  S.boltT = 0;
+  BOSS.dieT = 0.001; BOSS.alive = false; S.bossDead = true; S.kills++; S.bossKills++;
+  S.boltOn = false; BEAM.visible = beamAim.visible = false;
   SND.boom(); setTimeout(() => SND.boom(), 400); SND.fanfare(); S.shake = 2.5;
-  worldPos(BOSS.s, BOSS.x, 2.7 * CFG.boss.scale, tmp); burst(tmp, 60, 'rock', 22, 2.2, 14); burst(tmp, 30, 'gold', 16, 0.8, 0);
+  worldPos(BOSS.s, BOSS.x, bossY(), tmp); burst(tmp, 60, BOSS.kind === 'iron' ? 'gold' : 'rock', 22, 2.2, 14); burst(tmp, 30, 'gold', 16, 0.8, 0);
   ROCKS.forEach(r => { if (r.alive) breakRock(r); });
-  say('やったね！ ボスを たおした！', 3);
+  say(S.stage === 0 ? 'やったね！ どうくつへ すすもう！' : 'やったー！ てっきゅう ボスを たおした！', 3);
   S.phase = 'outro'; S.outroT = 0; $('bossBar').hidden = true;
+  CAVE_EXIT.forEach(o => o.visible = true);
   renderHUD();
 }
 
 /* ===================== すすみかた ===================== */
 function goDown() {
-  S.phase = 'down'; S.downT = 10; S.fireHeld = false; S.boltT = 0;
+  S.phase = 'down'; S.downT = 10; S.fireHeld = false; S.boltOn = false; BEAM.visible = beamAim.visible = false;
   $('cont').hidden = false; $('cdNum').textContent = 10;
 }
 function doContinue() {
@@ -1107,12 +1470,12 @@ function doContinue() {
   S.hp = CFG.hp; S.inv = 3; S.conts++; S.phase = 'play'; $('cont').hidden = true; renderHUD(); say('がんばれ！', 1.2);
 }
 function showResult(clear) {
-  S.phase = 'result'; S.fireHeld = false; S.boltT = 0;
-  const ratio = S.enemyTotal ? (S.kills - (S.bossDead ? 1 : 0)) / S.enemyTotal : 0;
+  S.phase = 'result'; S.fireHeld = false; S.boltOn = false;
+  const ratio = S.enemyTotal ? (S.kills - S.bossKills) / S.enemyTotal : 0;
   let stars = clear ? 1 + (ratio >= 0.6 ? 1 : 0) + (S.hits <= 3 ? 1 : 0) : 0;
   S.result = { clear, stars, kills: S.kills, gems: S.gemsGot, hits: S.hits, ratio };
   let st = ''; for (let i = 0; i < 3; i++) st += `<span class="${i < stars ? '' : 'off'}">★</span>`;
-  $('resultSheet').innerHTML = `<div class="tMain">${clear ? 'ゴール！' : 'ここまで'}</div>
+  $('resultSheet').innerHTML = `<div class="tMain">${clear ? 'ゴール！' : 'ここまで'}</div>${clear ? '' : `<div class="tSub">${S.stage === 1 ? 'どうくつ' : 'たに'} ステージで ハートが なくなったよ</div>`}
     ${clear ? `<div class="stars">${st}</div>` : '<div class="tSub">また ちょうせん してね</div>'}
     <div class="stat">たおした てき：<b>${S.kills}</b><br>あつめた けっしょう：<b>${S.gemsGot}</b><br>ぶつかった かず：<b>${S.hits}</b></div>
     ${clear ? `<div class="tSub">★は ゴール／てきを たくさん たおす／ぶつかるのが 3かい いか で ふえるよ</div>` : ''}
@@ -1120,12 +1483,29 @@ function showResult(clear) {
   $('result').hidden = false; $('hud').hidden = true;
   $('btnAgain').onclick = () => { $('result').hidden = true; toTitle(); };
 }
-function resetRun() {
-  Object.assign(S, { s: 0, x: 0, y: 12, vx: 0, vy: 0, v: CFG.speed, hp: CFG.hp, inv: 0, charge: 0, boltT: 0, boltCD: 0, fireCD: 0, fireHeld: false, kills: 0, hits: 0, gemsGot: 0, conts: 0, bossOn: false, bossDead: false, outroT: 0, downT: 0, shake: 0, result: null });
+function setStageEnv(i) {
+  const cave = i === 1;
+  CANYON_G.visible = !cave; CAVE_G.visible = cave; sky.visible = !cave;
+  scene.fog.color.setHex(cave ? 0x150d20 : FOG); scene.fog.near = cave ? 30 : 140; scene.fog.far = cave ? 300 : 640;
+  scene.background = cave ? new THREE.Color(0x150d20) : null;
+  HEMI.intensity = cave ? 0.9 : 1.25; HEMI.color.setHex(cave ? 0x9a88e0 : 0xcfe6ff); HEMI.groundColor.setHex(cave ? 0x803018 : 0x8a5a3a);
+  sun.intensity = cave ? 0.5 : 2.0; sun2.intensity = cave ? 0.3 : 0.5;
+  dragonLight.intensity = cave ? 60 : 0;
+}
+function enterStage(i) {
+  S.stage = i; TR = i ? TRC : TRK; setStageEnv(i);
+  Object.assign(S, { s: 0, x: 0, y: 12, vx: 0, vy: 0, bossOn: false, bossDead: false, outroT: 0 });
   SHOTS.forEach(s => { s.alive = false; s.g.visible = false; }); ROCKS.forEach(r => { r.alive = false; r.g.visible = false; });
+  BEAM.visible = beamAim.visible = false; CAVE_EXIT.forEach(o => o.visible = false);
   buildStage(); camInit = false;
   $('bossBar').hidden = true; $('prog').hidden = false; $('bossFill').style.width = '100%';
+  $('progGoal').textContent = i ? '🏁' : '🕳️';
   renderHUD();
+}
+function resetRun() {
+  Object.assign(S, { hp: CFG.hp, inv: 0, charge: 0, boltOn: false, boltCD: 0, fireCD: 0, fireHeld: false, kills: 0, bossKills: 0, enemyTotal: 0, hits: 0, gemsGot: 0, conts: 0, downT: 0, shake: 0, result: null, fade: 0, fadeTo: 0, v: CFG.speed });
+  $('fade').style.opacity = 0;
+  enterStage(0);
 }
 function toTitle() {
   resetRun(); S.phase = 'title'; S.s = 0;
@@ -1157,7 +1537,7 @@ function step(dt) {
   if (S.paused) return;
   S.t += dt; S.animT += dt;
   if (statusTimer > 0) { statusTimer -= dt; if (statusTimer <= 0) $('status').classList.remove('show'); }
-  RIVER.tex.offset.y -= dt * 0.25;
+  RIVER.tex.offset.y -= dt * 0.25; LAVA.tex.offset.y -= dt * 0.12;
   if (S.phase === 'title' || S.phase === 'result') {
     stepPlayer(dt, true);
     if (S.s > TR.bossS - 400) S.s = 0;
@@ -1171,15 +1551,23 @@ function step(dt) {
     S.downT -= dt; $('cdNum').textContent = Math.max(0, Math.ceil(S.downT));
     if (S.downT <= 0) { $('cont').hidden = true; showResult(false); }
   } else if (S.phase === 'outro') {
-    S.outroT += dt; S.stick.y = 0;
-    stepPlayer(dt, false); S.y += dt * (S.outroT > 1.5 ? 9 : 0);
+    // ボスを たおしたら まえの いりぐち（たに）／でぐち（どうくつ）へ とんでいき、くらく（しろく）なって つぎへ
+    S.outroT += dt; S.stick.x = S.stick.y = 0;
+    stepPlayer(dt, false);
+    S.x += (0 - S.x) * Math.min(1, dt * 1.5); S.y += (13 - S.y) * Math.min(1, dt * 1.5);
     stepBoss(dt); stepEnts(dt);
-    if (S.outroT > 6) showResult(true);
+    if (!S.fadeTo && (S.s > TR.exitS - 30 || S.outroT > 9)) { S.fadeTo = 1; $('fade').style.background = S.stage === 0 ? '#000' : '#fff'; }
+    if (S.fadeTo === 1 && S.fade >= 1) {
+      S.fadeTo = 0;
+      if (S.stage === 0) { enterStage(1); S.phase = 'play'; S.hp = CFG.hp; S.inv = 2; renderHUD(); say('どうくつ ステージ！', 2); SND.ready(); }
+      else showResult(true);
+    }
   }
   placeDragon(dt);
   if (S.phase !== 'down') { stepShots(dt); stepRocks(dt); stepBolt(dt); }
   placeAll(); stepFX(dt);
   stepCam(dt);
+  if (S.fade !== S.fadeTo) { S.fade = clamp(S.fade + Math.sign(S.fadeTo - S.fade) * dt * 2, 0, 1); $('fade').style.opacity = S.fade.toFixed(3); }
   if (S.phase === 'play') {
     const p = clamp(S.s / TR.stopS, 0, 1);
     $('progFill').style.width = (p * 100).toFixed(1) + '%'; $('progIcon').style.left = (p * 100).toFixed(1) + '%';
@@ -1260,11 +1648,12 @@ window.__game = {
     stick(x, y) { S.stick.x = x; S.stick.y = y; },
     fire(on) { S.fireHeld = !!on; },
     bolt() { return useBolt(); },
+    stage(i) { resetRun(); $('help').hidden = true; $('hud').hidden = false; S.phase = 'play'; S.paused = false; if (i) enterStage(i); },
     hero(k) { setHero(k); },
     cont() { doContinue(); },
     worldPos: (s, x, y) => worldPos(s, x, y).toArray(),
     state() {
-      return { phase: S.phase, paused: S.paused, s: S.s, x: S.x, y: S.y, hp: S.hp, hero: HERO, charge: S.charge, gemsGot: S.gemsGot, boltT: S.boltT, kills: S.kills, hits: S.hits,
+      return { phase: S.phase, paused: S.paused, s: S.s, x: S.x, y: S.y, hp: S.hp, hero: HERO, stage: S.stage, charge: S.charge, gemsGot: S.gemsGot, boltOn: S.boltOn, bossSt: BOSS && BOSS.st, bossMo: BOSS && BOSS.mo, exitS: TR.exitS, kills: S.kills, hits: S.hits,
         enemyTotal: S.enemyTotal, bossOn: S.bossOn, bossHp: BOSS && BOSS.hp, bossDead: S.bossDead, L: TR.L, bossS: TR.bossS, stopS: TR.stopS, result: S.result };
     },
   },
