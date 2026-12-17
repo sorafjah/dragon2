@@ -31,7 +31,7 @@ rt{font-size:.5em;font-weight:400}
 #topL{position:absolute;left:calc(12px + var(--sl));top:calc(12px + var(--st));padding:6px 12px 8px}
 #hearts{font-size:26px;letter-spacing:2px;line-height:1.2;white-space:nowrap}
 #hearts .off{filter:grayscale(1) brightness(.5);opacity:.6}
-#charge{display:flex;gap:8px;margin-top:5px;align-items:center}
+#charge{display:none;gap:8px;margin-top:5px;align-items:center}
 #chargeBar{width:130px;height:16px;border-radius:8px;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.65);overflow:hidden}
 #chargeFill{display:block;height:100%;width:0;background:linear-gradient(90deg,#6fd6ff,#fff)}
 #charge.full #chargeBar{box-shadow:0 0 10px 2px #bff4ff}
@@ -174,8 +174,8 @@ body.fireHero{--bc:#ffc060}
   <div id="heroes" class="heroBox">
     <div class="heroHead">① ドラゴンを えらぼう（タップで きりかえ）</div>
     <div class="heroes">
-      <button class="hero pe sel" data-h="ice"><i class="chk">✔ えらんだ</i><b>❄️ こおりの ドラゴン</b><span class="hd">ブレスは れんしゃが はやく、ねらいやすい。うごきは ぴたっと とまる。かみなりは 10ぴきまで つながる</span><span class="hs">れんしゃ・ぴたっと とまる</span></button>
-      <button class="hero fire pe" data-h="fire"><i class="chk">✔ えらんだ</i><b>🔥 ひを ふく ドラゴン</b><span class="hd">炎は 1ぱつが つよく ばくはつする。うごきは はやいけど すべる。かみなりは ボスに つよい</span><span class="hs">ばくはつ・はやいけど すべる</span></button>
+      <button class="hero pe sel" data-h="ice"><i class="chk">✔ えらんだ</i><b>❄️ こおりの ドラゴン</b><span class="hd">ブレスは れんしゃが はやく、ねらいやすい。うごきは ゆっくりで ぴたっと とまる。かみなりは たくさん つながる</span><span class="hs">れんしゃ・ゆっくり うごく</span></button>
+      <button class="hero fire pe" data-h="fire"><i class="chk">✔ えらんだ</i><b>🔥 ひを ふく ドラゴン</b><span class="hd">炎は 1ぱつが つよく ばくはつする。うごきは ふつうの はやさ。かみなりは ボスに つよい</span><span class="hs">ばくはつ・ふつうの はやさ</span></button>
     </div>
   </div>
   <div class="rows">
@@ -220,7 +220,7 @@ import * as THREE from 'three';
 
 /* ===================== 調整値 ===================== */
 const CFG = {
-  version: 'v2026-12-17c',
+  version: 'v2026-12-17d',
   speed: 20,                 // まえに すすむ はやさ（m/秒）
   moveX: 15, moveY: 11,      // スティックで よこ・たてに うごく はやさ（m/秒）
   yMin: 3, yMax: 27,         // とべる たかさ
@@ -232,8 +232,8 @@ const CFG = {
   // ドラゴンごとの ちがい。move＝うごく はやさ（acc が ちいさいほど すべる）、fwd＝まえに すすむ はやさの ばいりつ
   // shot＝ブレス／炎の たま（turn＝ねらった てきへ まがる つよさ、dmg＝ダメージ、splash＝ばくはつの はんい）、chain＝かみなりで つながる てきの かず、bossDmg＝かみなり1かいの ボスへの ダメージ
   heroes: {
-    ice:  { name: 'こおり', label: 'ブレス', icon: '❄️', scale: 0.42, move: { x: 15, y: 11, acc: 7, fwd: 1 },    shot: { every: 0.14, speed: 75, life: 1.25, turn: 2.2, dmg: 1, splash: 0, size: 1 },   chain: 3, bossDmg: 3,  color: 0x6fd0ff, core: 0xe8fbff, fx: 'ice',  fireRange: 1.7 },
-    fire: { name: 'ほのお', label: '炎',     icon: '🔥', scale: 0.52, move: { x: 21, y: 15, acc: 1.7, fwd: 1.15 }, shot: { every: 0.27, speed: 62, life: 1.4,  turn: 1.0, dmg: 2, splash: 7, size: 1.9 }, chain: 2,  bossDmg: 6, color: 0xffa030, core: 0xfff0b0, fx: 'fire', fireRange: 2.0 },
+    ice:  { name: 'こおり', label: 'ブレス', icon: '❄️', scale: 0.42, move: { x: 10, y: 7.5, acc: 7, fwd: 0.88 },    shot: { every: 0.14, speed: 75, life: 1.25, turn: 2.2, dmg: 1, splash: 0, size: 1 },   chain: 3, bossDmg: 3,  color: 0x6fd0ff, core: 0xe8fbff, fx: 'ice',  fireRange: 1.7 },
+    fire: { name: 'ほのお', label: '炎',     icon: '🔥', scale: 0.52, move: { x: 15, y: 11, acc: 7, fwd: 1 }, shot: { every: 0.27, speed: 62, life: 1.4,  turn: 1.0, dmg: 2, splash: 7, size: 1.9 }, chain: 2,  bossDmg: 6, color: 0xffa030, core: 0xfff0b0, fx: 'fire', fireRange: 2.0 },
   },
   swarm: { every: [140, 200], n: [6, 9], bigN: [12, 15], spread: 16 },   // コウモリの むれ：かんかく、かず、3つに 1つは おおきい むれ
   gateBack: 230,             // ボスから この きょり さきに つぎへの いりぐち（たにの おわりの どうくつ／どうくつの でぐち）
