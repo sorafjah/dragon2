@@ -87,8 +87,11 @@ body.fireHero{--bc:#ffc060}
 #btnBolt.firing::before{background:#fff}
 @keyframes glow{from{box-shadow:0 0 6px 2px #bff4ff,0 6px 0 rgba(0,0,0,.35)}to{box-shadow:0 0 26px 10px #bff4ff,0 6px 0 rgba(0,0,0,.35)}}
 #rain{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;background:repeating-linear-gradient(var(--ra,100deg),rgba(210,225,255,.0) 0 14px,rgba(210,225,255,.3) 14px 16px,rgba(210,225,255,0) 16px 30px),rgba(30,45,75,.28);background-size:60px 90px,auto;animation:rainMove .35s linear infinite}
-@keyframes rainMove{to{background-position:-30px 90px,0 0}}
+@keyframes rainMove{to{background-position:var(--rx,-30px) 90px,0 0}}
+#rain.ember{background:radial-gradient(circle,rgba(255,170,70,.9) 0 2px,transparent 3px),radial-gradient(circle,rgba(255,110,40,.7) 0 1.5px,transparent 2.5px),rgba(150,50,10,.3);background-size:70px 90px,43px 61px,auto;animation:emberMove .7s linear infinite}
+@keyframes emberMove{to{background-position:0 var(--ry,-120px),0 calc(var(--ry,-120px) * .7),0 0}}
 #boostTag{position:fixed;left:50%;top:calc(58px + var(--st,0px));transform:translateX(-50%);z-index:3;pointer-events:none;background:#ffb020;color:#321;font-weight:700;border-radius:14px;padding:2px 12px;font-size:14px;display:none}
+#bossBar.hit{filter:brightness(1.8) drop-shadow(0 0 6px #ffd070)}
 #fade{position:fixed;inset:0;z-index:4;pointer-events:none;background:#000;opacity:0}
 #zap{position:fixed;inset:0;z-index:3;pointer-events:none;background:#eaf8ff;opacity:0}
 #flash{position:fixed;inset:0;z-index:3;pointer-events:none;background:radial-gradient(circle,rgba(255,60,60,0) 40%,rgba(255,40,40,.55));opacity:0;transition:opacity .25s}
@@ -189,7 +192,7 @@ body.fireHero{--bc:#ffc060}
     <div class="row"><div class="ico"><div class="gemIco"></div></div>
       <div>あおい けっしょうを あつめると「かみなり」の ゲージが たまる</div></div>
     <div class="row"><div class="ico"><div class="mini" style="background:radial-gradient(circle at 40% 35%,#fff,#8fe8ff 45%,#3a8ee0);color:#123">⚡</div></div>
-      <div>まんたんで「かみなり」！ <ruby>敵<rt>てき</rt></ruby>から <ruby>敵<rt>てき</rt></ruby>へ とびうつって たおす。<ruby>敵<rt>てき</rt></ruby>を たおしても すこし たまる</div></div>
+      <div>まんたんで「かみなり」！ <ruby>敵<rt>てき</rt></ruby>から <ruby>敵<rt>てき</rt></ruby>へ とびうつって たおす。</div></div>
     <div class="row"><div class="ico emo">❤️</div>
       <div>いわや <ruby>敵<rt>てき</rt></ruby>に あたると ハートが へる。ハートを とると もどる</div></div>
     <div class="row"><div class="ico emo">⚡</div>
@@ -225,20 +228,20 @@ import * as THREE from 'three';
 
 /* ===================== 調整値 ===================== */
 const CFG = {
-  version: 'v2026-12-17e',
+  version: 'v2026-12-17f',
   speed: 20,                 // まえに すすむ はやさ（m/秒）
   moveX: 15, moveY: 11,      // スティックで よこ・たてに うごく はやさ（m/秒）
   yMin: 3, yMax: 27,         // とべる たかさ
   wallPad: 3.4,              // かべから この きょりより ちかづけない（チート）
   hp: 5, inv: 1.6,           // ハートの かず、あたった あとの むてき じかん
   pickR: 3.0, magnetR: 3.6, magnetK: 2.2,  // アイテムを とれる きょり、すいよせる きょり
-  charge: { gem: 20, kill: 4 },   //    // かみなりゲージ（0〜100）。けっしょう1こ・てきを ブレスで たおした ときに たまる
-  bolt: { every: 0.2, cost: 6, chainR: 30, reach: 130, rockR: 30 },   // かみなり（ボタンを おしている あいだだけ）：うつ かんかく、1かいで へる ゲージ（6で 16かい）、つぎの てきへ とびうつれる きょり、さいしょの てきを さがす はんい、まもる いわの はんい。てきが いないときは うたずに まつ
+  charge: { gem: 20, kill: 0 },   // かみなりゲージ（0〜100）。けっしょう1こで たまる（てきを たおしても ふえない）
+  bolt: { every: 0.45, cost: 4.5, chainR: 30, reach: 130, rockR: 30 },   // かみなり（ボタンを おしている あいだだけ）：うつ かんかく、1かいで へる ゲージ（6で 16かい）、つぎの てきへ とびうつれる きょり、さいしょの てきを さがす はんい、まもる いわの はんい。てきが いないときは うたずに まつ
   // ドラゴンごとの ちがい。move＝うごく はやさ（acc が ちいさいほど すべる）、fwd＝まえに すすむ はやさの ばいりつ
   // shot＝ブレス／炎の たま（turn＝ねらった てきへ まがる つよさ、dmg＝ダメージ、splash＝ばくはつの はんい）、chain＝かみなりで つながる てきの かず、bossDmg＝かみなり1かいの ボスへの ダメージ
   heroes: {
-    ice:  { name: 'こおり', label: 'ブレス', icon: '❄️', scale: 0.42, move: { x: 10, y: 7.5, acc: 7, fwd: 0.88 },    shot: { every: 0.14, speed: 75, life: 1.25, turn: 2.2, dmg: 1, splash: 0, size: 1 },   chain: 3, bossDmg: 3,  color: 0x6fd0ff, core: 0xe8fbff, fx: 'ice',  fireRange: 1.7 },
-    fire: { name: 'ほのお', label: '炎',     icon: '🔥', scale: 0.52, move: { x: 15, y: 11, acc: 7, fwd: 1 }, shot: { every: 0.27, speed: 62, life: 1.4,  turn: 1.0, dmg: 2, splash: 7, size: 1.9 }, chain: 2,  bossDmg: 6, color: 0xffa030, core: 0xfff0b0, fx: 'fire', fireRange: 2.0 },
+    ice:  { name: 'こおり', label: 'ブレス', icon: '❄️', scale: 0.42, move: { x: 10, y: 7.5, acc: 3.4, fwd: 0.88 },    shot: { every: 0.14, speed: 75, life: 1.25, turn: 2.2, dmg: 1, splash: 0, size: 1 },   chain: 2, bossDmg: 4,  color: 0x6fd0ff, core: 0xe8fbff, fx: 'ice',  fireRange: 1.7 },
+    fire: { name: 'ほのお', label: '炎',     icon: '🔥', scale: 0.52, move: { x: 15, y: 11, acc: 7, fwd: 1 }, shot: { every: 0.27, speed: 62, life: 1.4,  turn: 1.0, dmg: 2, splash: 7, size: 1.9 }, chain: 1,  bossDmg: 8, color: 0xffa030, core: 0xfff0b0, fx: 'fire', fireRange: 2.0 },
   },
   swarm: { every: [140, 200], n: [6, 9], bigN: [12, 15], spread: 16 },   // コウモリの むれ：かんかく、かず、3つに 1つは おおきい むれ
   gateBack: 230,             // ボスから この きょり さきに つぎへの いりぐち（たにの おわりの どうくつ／どうくつの でぐち）
@@ -251,7 +254,7 @@ const CFG = {
   golem: { hp: 3, r: 2.8, throwEvery: 2.4, rockSpeed: 34 },
   boss: { hp: 170, breathK: 0.5, throwEvery: 2.3, rockSpeed: 28, stopBack: 62, gemEvery: 2.8, scale: 7 },   // いわの ボス。breathK＝ブレスの ききめ（かみなりは そのまま）、scale＝おおきさ（7で せたけ 約35m）
   // てっきゅう ボス（どうくつ）。くちが ひらいている ときだけ きく。R＝はんけい、bullet＝たまの はやさ、laser＝ためる じかん／うつ じかん、rush＝つっこみ
-  weather: { zones: [[520, 980, 1], [1330, 1800, -1], [2050, 2380, 1]], push: 9, slow: 0.5, fwdSlow: 0.85, ramp: 50 },   // あらし（ステージ1）：[はじまり, おわり, かぜの むき]。push＝よこへ ながす はやさ、slow＝そうさの にぶさ
+  weather: { zones: [[520, 980, 1], [1330, 1800, -1], [2050, 2380, 1]], cave: [[480, 900, 1], [1250, 1650, -1]], push: 4.5, slow: 0.3, fwdSlow: 0.88, ramp: 50, pushY: 6 },   // あらし（ステージ1）：[はじまり, おわり, かぜの むき]。push＝よこへ ながす はやさ、slow＝そうさの にぶさ
   boost: { time: 6, fwd: 1.55, move: 1.25 },   // スピードアップの アイテム
   iron: { windup: 1.1, hp: 130, R: 7, y: 15, bullet: 28, laserCharge: 1.1, laserFire: 1.5, laserSweep: 7, openTime: 3.0, rushTime: 2.7, idle: 1.8 },
   cam: { back: 9.5, up: 3.8, look: 16 },
@@ -752,7 +755,7 @@ function mkGolem(big) {
 function mkSpike(len, down, seed) {   // どうくつの いしの はしら（down＝てんじょうから さがる つらら）
   const g = new THREE.Group();
   const c = new THREE.Mesh(lumpy(new THREE.ConeGeometry(2.6, len, 7, 3), 0.7, seed), MAT.caveRock);
-  const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.7, 0), MAT.crystal);
+  const tip = new THREE.Object3D();   // さきっぽは ただの いし（けっしょうに まぎらわしい ひかるものは つけない）
   if (down) { c.rotation.x = Math.PI; c.position.y = -len / 2; tip.position.y = -len + 0.3; } else { c.position.y = len / 2; tip.position.y = len - 0.3; }
   g.add(c, tip); return g;
 }
@@ -847,9 +850,10 @@ for (let i = 0; i < 30; i++) {   // てっきゅう ボスの たま（いわと
 }
 // てっきゅう ボスの レーザー
 const BEAM = new THREE.Group(), beamAim = new THREE.Group();
-const bmCore = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 1, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff0f4, transparent: true, depthWrite: false, fog: false }));
+const bmCore = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: false }));
 const bmGlow = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 1, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xff2050, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-BEAM.add(bmCore, bmGlow); BEAM.visible = false; scene.add(BEAM);
+const bmGlow2 = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 1, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xff2050, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+BEAM.add(bmCore, bmGlow, bmGlow2); BEAM.visible = false; scene.add(BEAM);
 beamAim.add(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1, 6, 1, true), new THREE.MeshBasicMaterial({ color: 0xff3050, transparent: true, opacity: 0.6, depthWrite: false, fog: false }))); beamAim.visible = false; scene.add(beamAim);
 function placeBeam(obj, a, dir, len) { obj.position.copy(a).addScaledVector(dir, len / 2); obj.quaternion.setFromUnitVectors(UPV, dir); obj.scale.set(1, len, 1); }
 const UPV = new V3(0, 1, 0);
@@ -1023,11 +1027,11 @@ function inputVec() {
   if (K.ArrowUp || K.KeyW) y += 1; if (K.ArrowDown || K.KeyS) y -= 1;
   return { x: clamp(x, -1, 1), y: clamp(y, -1, 1) };
 }
-function weatherAt(s) {   // あらしの つよさ w（0〜1）と かぜの むき
-  if (S.stage !== 0 || S.phase !== 'play') return { w: 0, dir: 0 };
-  const W = CFG.weather;
-  for (const [a, b, dir] of W.zones) { if (s > a - W.ramp && s < b + W.ramp) return { w: clamp(Math.min((s - a) / W.ramp + 1, (b - s) / W.ramp + 1, 1), 0, 1), dir }; }
-  return { w: 0, dir: 0 };
+function weatherAt(s) {   // あらし（ステージ0：よこかぜ）/ ふきあげ（どうくつ：たてかぜ）の つよさ w（0〜1）と むき
+  if (S.phase !== 'play') return { w: 0, dir: 0, kind: 0 };
+  const W = CFG.weather, kind = S.stage;
+  for (const [a, b, dir] of (kind ? W.cave : W.zones)) { if (s > a - W.ramp && s < b + W.ramp) return { w: clamp(Math.min((s - a) / W.ramp + 1, (b - s) / W.ramp + 1, 1), 0, 1), dir, kind }; }
+  return { w: 0, dir: 0, kind };
 }
 function stepPlayer(dt, auto) {
   let ix, iy;
@@ -1037,15 +1041,16 @@ function stepPlayer(dt, auto) {
   if (S.boostT > 0) S.boostT -= dt;
   const bst = S.boostT > 0, wz = weatherAt(S.s), Wc = CFG.weather;
   S.wx = wz.w;
-  { const rn = $('rain'); rn.style.opacity = (wz.w * 0.8).toFixed(2); if (wz.dir) rn.style.setProperty('--ra', (wz.dir > 0 ? 108 : 72) + 'deg');
-    if (wz.w > 0.5 && !S.stormMsg) { S.stormMsg = true; say(wz.dir > 0 ? 'あらしだ！ みぎへ ながされるよ' : 'あらしだ！ ひだりへ ながされるよ', 2.4); }
+  { const rn = $('rain'); rn.className = wz.kind ? 'ember' : ''; rn.style.opacity = (wz.w * 0.8).toFixed(2);
+    if (wz.dir) { rn.style.setProperty('--ra', (wz.dir > 0 ? 108 : 72) + 'deg'); rn.style.setProperty('--rx', (wz.dir > 0 ? 30 : -30) + 'px'); rn.style.setProperty('--ry', (wz.dir > 0 ? -120 : 120) + 'px'); }
+    if (wz.w > 0.5 && !S.stormMsg) { S.stormMsg = true; say(wz.kind ? (wz.dir > 0 ? 'あつい ふきあげ！ うえへ おしあげられるよ' : 'ふきおろし！ したへ おされるよ') : (wz.dir > 0 ? 'あらしだ！ みぎへ ながされるよ' : 'あらしだ！ ひだりへ ながされるよ'), 2.4); }
     if (wz.w === 0) S.stormMsg = false;
     $('boostTag').style.display = S.boostT > 0 ? 'block' : 'none'; if (S.boostT > 0) $('boostTag').textContent = '⚡ スピードアップ ' + Math.ceil(S.boostT); }
   const hm0 = H().move, mk = (bst ? CFG.boost.move : 1) * (1 - Wc.slow * wz.w);
   const hm = { x: hm0.x * mk, y: hm0.y * mk, acc: hm0.acc, fwd: hm0.fwd };
   const kx = Math.min(1, dt * hm.acc);   // ほのおは acc が ちいさいので すべる
   S.vx += (ix * hm.x - S.vx) * kx; S.vy += (iy * hm.y - S.vy) * kx;
-  S.x += (S.vx + wz.dir * Wc.push * wz.w) * dt; S.y += S.vy * dt;
+  S.x += (S.vx + (wz.kind ? 0 : wz.dir * Wc.push * wz.w)) * dt; S.y += (S.vy + (wz.kind ? wz.dir * Wc.pushY * wz.w : 0)) * dt;
   const hw = halfW(S.s) - CFG.wallPad;
   if (S.x > hw) { S.x = hw; S.vx = Math.min(0, S.vx); } if (S.x < -hw) { S.x = -hw; S.vx = Math.max(0, S.vx); }
   const yMax = S.stage === 1 ? CFG.cave.yMax : CFG.yMax;
@@ -1112,6 +1117,13 @@ function killEnemy(e, byBolt) {
   burst(p, 6, 'gold', 9, 0.6, 0);
   ROOT.remove(e.mesh); SND.pop(); renderHUD();
 }
+const ring = new THREE.Sprite(glowMat(0xffffff)); ring.visible = false; ring.scale.setScalar(1); scene.add(ring); ring.userData.t = 0;
+function bossFlash(on) {
+  if (!BOSS || !BOSS.mesh) return;
+  BOSS.mesh.traverse(o => { const m = o.material; if (!m || !m.emissive) return;
+    if (m.userData.e0 === undefined) m.userData.e0 = m.emissive.getHex();
+    m.emissive.setHex(on ? 0xff6a3a : m.userData.e0); });
+}
 function damage(e, d, byBolt) {
   if (!e.alive) return;
   if (e.type === 'boss') {
@@ -1122,6 +1134,9 @@ function damage(e, d, byBolt) {
     }
     if (!byBolt && BOSS.kind === 'rock') d *= CFG.boss.breathK;
     BOSS.hp -= d; BOSS.hitT = 0.12;
+    { const hp = entWorld(BOSS, new V3()), fx = byBolt ? H().fx : (BOSS.kind === 'iron' ? 'gold' : H().fx);   // きいてる！ エフェクト
+      burst(hp, 9, fx, 14, 1.1, 2); burst(hp, 4, 'gold', 9, 0.8, 0); ring.position.copy(hp); ring.userData.t = 0.25; ring.visible = true;
+      bossFlash(true); BOSS.flashT = 0.12; $('bossBar').classList.add('hit'); setTimeout(() => $('bossBar').classList.remove('hit'), 120); SND.hit && SND.hit(); }
     if (BOSS.hp <= 0) { BOSS.hp = 0; bossDie(); }
     $('bossFill').style.width = (BOSS.hp / BOSS.maxHp * 100).toFixed(1) + '%';
     return;
@@ -1236,6 +1251,8 @@ function boltStrike() {   // いちど うつ：いちばん ちかい てきか
   return true;
 }
 function stepBolt(dt) {
+  if (BOSS && BOSS.flashT > 0) { BOSS.flashT -= dt; if (BOSS.flashT <= 0) bossFlash(false); }
+  if (ring.userData.t > 0) { ring.userData.t -= dt; const k = 1 - ring.userData.t / 0.25; ring.scale.setScalar(4 + k * 14); ring.material.opacity = Math.max(0, 1 - k); if (k >= 1) ring.visible = false; }
   if (S.boltOn && !S.boltHeld) { S.boltOn = false; renderHUD(); }   // ボタンを はなしたら とまる
   if (S.boltOn) {
     S.boltCD -= dt;
@@ -1445,7 +1462,7 @@ function stepIron(dt) {
           beamAim.visible = false; BEAM.visible = true;
           irV.subVectors(PW, B.aim); const mv = C.laserSweep * dt; if (irV.length() > mv) irV.setLength(mv); B.aim.add(irV);   // ゆっくり おいかける
           irD.subVectors(B.aim, from).normalize(); placeBeam(BEAM, from, irD, 160);
-          const fl = 0.85 + Math.random() * 0.3; bmGlow.scale.x = bmGlow.scale.z = fl;
+          const fl = 0.85 + Math.random() * 0.3; bmGlow.scale.x = bmGlow.scale.z = fl; bmGlow2.scale.x = bmGlow2.scale.z = 0.9 + (fl - 0.85) * 0.8;
           if (segDist(PW, from, irD, 160) < 1.9) hitPlayer('laser');
         }
         if (B.stT <= 0) { B.st = 'idle'; B.stT = C.idle / sp; BEAM.visible = beamAim.visible = false; }
@@ -1458,7 +1475,6 @@ function stepIron(dt) {
           const k = el / W; B.ds = -9 * k * (2 - k);
           if (el < W - 0.3) { B.rt.ds = S.s + 2 - B.home; B.rt.x = S.x; B.rt.y = S.y; }   // さいごの 0.3びょうは ねらいを かためる
           const a = 0.2 + k * 1.1; B.sx = (Math.random() - 0.5) * a; B.sy = (Math.random() - 0.5) * a; B.rush0 = B.ds;
-          if (!B.warned) { B.warned = true; say('とっしん ちゅうい！', 1.2); }
         }
         else if (el < W + 0.4) { const k = (el - W) / 0.4; B.ds = lerp(B.rush0, B.rt.ds, k * k); B.x = lerp(B.x, B.rt.x, k); B.y = lerp(B.y, B.rt.y, k); moT = 1; B.sx = B.sy = 0; }
         else if (el < W + 0.7) { moT = el < W + 0.55 ? 1 : 0; if (!B.chomp && el > W + 0.55) { B.chomp = true; SND.clink(); S.shake = 1; } }
