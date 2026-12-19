@@ -231,7 +231,7 @@ import * as THREE from 'three';
 
 /* ===================== 調整値 ===================== */
 const CFG = {
-  version: 'v2026-12-19a',
+  version: 'v2026-12-19b',
   speed: 20,                 // まえに すすむ はやさ（m/秒）
   moveX: 15, moveY: 11,      // スティックで よこ・たてに うごく はやさ（m/秒）
   yMin: 3, yMax: 27,         // とべる たかさ
@@ -1172,11 +1172,12 @@ function finaleCam() {   // よこ → まえ → ぐるっと まわる
   worldPos(S.s + 10, S.x, S.y, FV).sub(PW).normalize();      // まえ
   worldPos(S.s, S.x + 10, S.y, FR).sub(PW).normalize();      // みぎ
   let a, b, c, d;
-  if (T < 5) { const k = T / 5; a = -9; b = lerp(-5, 5, k); c = 2 + k * 1.5; camPos.copy(PW).addScaledVector(FR, a).addScaledVector(FV, b).addScaledVector(FU, c); }
-  else if (T < 10) { const k = (T - 5) / 5; camPos.copy(PW).addScaledVector(FV, lerp(10, 15, k)).addScaledVector(FR, lerp(2, -2, k)).addScaledVector(FU, lerp(1.5, 4, k)); }
-  else { const k = clamp((T - 10) / 6, 0, 1), an = lerp(-0.4, 2.3, k); camPos.copy(PW).addScaledVector(FR, Math.sin(an) * 11).addScaledVector(FV, Math.cos(an) * 11).addScaledVector(FU, lerp(-1, 6, k)); }
-  camPos.y = Math.max(camPos.y, 2);
-  camLook.copy(PW).addScaledVector(FU, 0.6);
+  if (T < 5) { const k = T / 5; camPos.copy(PW).addScaledVector(FR, -6.5 + k * 1.5).addScaledVector(FV, lerp(-4, 5, k)).addScaledVector(FU, lerp(-0.5, 1.5, k)); }   // よこから：ぐっと よって ゆっくり まえへ
+  else if (T < 10) { const k = (T - 5) / 5; camPos.copy(PW).addScaledVector(FV, lerp(7.5, 5.5, k)).addScaledVector(FR, lerp(1.5, -1.5, k)).addScaledVector(FU, lerp(-2.2, -0.8, k)); }   // まえから：したから みあげて だんだん せまる
+  else { const k = clamp((T - 10) / 6, 0, 1), an = lerp(-0.5, 2.4, k); camPos.copy(PW).addScaledVector(FR, Math.sin(an) * 7.5).addScaledVector(FV, Math.cos(an) * 7.5).addScaledVector(FU, lerp(-1.5, 2.5, k)); }
+  camPos.y = Math.max(camPos.y, 1.5);
+  camLook.copy(PW).addScaledVector(FU, 0.4);
+  if (!camera.userData.f0) camera.userData.f0 = camera.fov; camera.fov = camera.userData.f0 + Math.sin(Math.min(T, 16) / 16 * Math.PI) * 6; camera.updateProjectionMatrix();   // ひろかく ぎみに して はくりょく
   camera.position.copy(camPos); camera.lookAt(camLook); sky.position.copy(camera.position);
 }
 function stepCam(dt) {
@@ -1349,6 +1350,17 @@ function boltStrike() {   // いちど うつ：いちばん ちかい てきか
   if (!S.boltSnd) { SND.zap(); S.boltSnd = true; } else SND.crackle();
   S.shake = Math.max(S.shake, 0.18); S.zapT = 0.05;
   return true;
+}
+function finaleBolt() {   // ゆうしの ばめん：てきが いなくても くちから そらへ かみなりを はしらせる
+  const hero = H(); MOUTH.getWorldPosition(MW);
+  worldPos(S.s + 10, S.x, S.y, FV).sub(PW).normalize(); worldPos(S.s, S.x + 10, S.y, FR).sub(PW).normalize();
+  FC.copy(PW).sub(camPos); FC.y = 0; FC.normalize();   // カメラから とおざかる ほうへ（カメラに ささらない ように）
+  FR.crossVectors(FU, FC).normalize();
+  const p1 = PW.clone().addScaledVector(FC, 10 + Math.random() * 8).addScaledVector(FR, (Math.random() - 0.5) * 12).addScaledVector(FU, 3 + Math.random() * 8);
+  const p2 = p1.clone().addScaledVector(FR, (Math.random() - 0.5) * 12).addScaledVector(FU, (Math.random() - 0.3) * 7).addScaledVector(FC, 3 + Math.random() * 6);
+  BOLT.pts = [MW.clone(), p1, p2]; BOLT.age = 0;
+  BOLT.flashes.forEach((sp, i) => { sp.visible = i < BOLT.pts.length; if (sp.visible) { sp.position.copy(BOLT.pts[i]); sp.scale.setScalar(i ? 4.5 : 3); sp.material.color.setHex(i ? 0xffffff : hero.color); } });
+  boltDraw(); burst(p1, 3, hero.fx, 9, 0.8, 4); burst(p2, 3, 'gold', 9, 0.8, 4); SND.crackle();
 }
 function stepBolt(dt) {
   if (BOSS && BOSS.flashT > 0) { BOSS.flashT -= dt; if (BOSS.flashT <= 0) bossFlash(false); }
@@ -1662,6 +1674,7 @@ function enterStage(i) {
   Object.assign(S, { s: 0, x: 0, y: 12, vx: 0, vy: 0, bossOn: false, bossDead: false, outroT: 0, finale: false });
   SHOTS.forEach(s => { s.alive = false; s.g.visible = false; }); ROCKS.forEach(r => { r.alive = false; r.g.visible = false; });
   BEAM.visible = beamAim.visible = false; CAVE_EXIT.forEach(o => o.visible = false); S.stormMsg = false;
+  if (camera.userData.f0) { camera.fov = camera.userData.f0; camera.updateProjectionMatrix(); }
   buildStage(); camInit = false;
   $('bossBar').hidden = true; $('prog').hidden = false; $('bossFill').style.width = '100%';
   $('progGoal').textContent = i ? '🏁' : '🕳️';
@@ -1731,6 +1744,10 @@ function step(dt) {
     stepBoss(dt); stepEnts(dt);
     if (S.finale) {   // ゆうしの ばめん：がめんを かざる ひかり
       if (!S.finMsg && S.outroT > 3.2) { S.finMsg = true; say('ぜんぶ クリア！ おめでとう！', 8); SND.fanfare(); }
+      { const ph = S.outroT;   // ブレス／ほのお → かみなり → ... を くりかえして みせる
+        const shoot = (ph > 1.6 && ph < 3.2) || (ph > 6.5 && ph < 9.5) || (ph > 13 && ph < 15.5), zap = (ph > 3.4 && ph < 6.4) || (ph > 10 && ph < 12.8);
+        if (shoot) { S.fireCD -= dt; if (S.fireCD <= 0) { S.fireCD = H().shot.every * 0.8; S.fireFlash = 0.22; fire(); } }
+        S.boltCD -= dt; if (zap && S.boltCD <= 0) { S.boltCD = 0.09; finaleBolt(); S.fireFlash = 0.2; } }
       S.finBurst -= dt; if (S.finBurst <= 0 && S.outroT > 2) { S.finBurst = 0.45; const q = PW.clone(); q.x += (Math.random() - 0.5) * 26; q.y += 6 + Math.random() * 10; q.z += (Math.random() - 0.5) * 26; burst(q, 16, Math.random() < 0.5 ? 'gold' : H().fx, 16, 1.2, 4); }
     }
     if (!S.fadeTo && (S.finale ? S.outroT > 16 : (S.s > TR.exitS - 30 || S.outroT > 9))) { S.fadeTo = 1; $('fade').style.background = S.stage === 0 ? '#000' : '#fff'; }
