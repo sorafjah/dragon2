@@ -231,7 +231,7 @@ import * as THREE from 'three';
 
 /* ===================== 調整値 ===================== */
 const CFG = {
-  version: 'v2026-12-18b',
+  version: 'v2026-12-19a',
   speed: 20,                 // まえに すすむ はやさ（m/秒）
   moveX: 15, moveY: 11,      // スティックで よこ・たてに うごく はやさ（m/秒）
   yMin: 3, yMax: 27,         // とべる たかさ
@@ -1142,7 +1142,7 @@ function stepPlayer(dt, auto) {
   // まえへ
   let tv = CFG.speed * (S.phase === 'title' ? 1 : hm.fwd) * (bst ? CFG.boost.fwd : 1) * (1 - (1 - Wc.fwdSlow) * wz.w);
   if (S.phase === 'play' && !S.bossDead && S.s > TR.stopS - 40) tv = CFG.speed * clamp((TR.stopS - S.s) / 40, 0, 1);
-  if (S.phase === 'outro') tv = CFG.speed * (S.outroT > 1.2 ? 2.3 : 1);
+  if (S.phase === 'outro') tv = S.finale ? CFG.speed * 0.3 : CFG.speed * (S.outroT > 1.2 ? 2.3 : 1);
   if (S.phase === 'title') tv = 15;
   S.v += (tv - S.v) * Math.min(1, dt * 2);
   S.s += S.v * dt;
@@ -1166,7 +1166,21 @@ function placeDragon(dt) {
   PW.copy(dragonG.position);
 }
 const camPos = new V3(), camLook = new V3(); let camInit = false;
+const FV = new V3(), FR = new V3(), FU = new V3(0, 1, 0), FC = new V3();
+function finaleCam() {   // よこ → まえ → ぐるっと まわる
+  const T = S.outroT;
+  worldPos(S.s + 10, S.x, S.y, FV).sub(PW).normalize();      // まえ
+  worldPos(S.s, S.x + 10, S.y, FR).sub(PW).normalize();      // みぎ
+  let a, b, c, d;
+  if (T < 5) { const k = T / 5; a = -9; b = lerp(-5, 5, k); c = 2 + k * 1.5; camPos.copy(PW).addScaledVector(FR, a).addScaledVector(FV, b).addScaledVector(FU, c); }
+  else if (T < 10) { const k = (T - 5) / 5; camPos.copy(PW).addScaledVector(FV, lerp(10, 15, k)).addScaledVector(FR, lerp(2, -2, k)).addScaledVector(FU, lerp(1.5, 4, k)); }
+  else { const k = clamp((T - 10) / 6, 0, 1), an = lerp(-0.4, 2.3, k); camPos.copy(PW).addScaledVector(FR, Math.sin(an) * 11).addScaledVector(FV, Math.cos(an) * 11).addScaledVector(FU, lerp(-1, 6, k)); }
+  camPos.y = Math.max(camPos.y, 2);
+  camLook.copy(PW).addScaledVector(FU, 0.6);
+  camera.position.copy(camPos); camera.lookAt(camLook); sky.position.copy(camera.position);
+}
 function stepCam(dt) {
+  if (S.phase === 'outro' && S.finale && S.outroT > 0.8) { camInit = true; return finaleCam(); }
   const C = CFG.cam;
   const behind = S.s - C.back;
   worldPos(behind, S.x * 0.6, S.y * 0.75 + C.up, tmp);
@@ -1606,6 +1620,7 @@ function bossDie() {
   ROCKS.forEach(r => { if (r.alive) breakRock(r); });
   say(S.stage === 0 ? 'やったね！ どうくつへ すすもう！' : 'やったー！ てっきゅう ボスを たおした！', 3);
   S.phase = 'outro'; S.outroT = 0; $('bossBar').hidden = true;
+  S.finale = S.stage === 1; S.finMsg = false; S.finBurst = 0; if (S.finale) $('hud').hidden = true;   // さいごの ボスを たおしたら ドラゴンの ゆうしを みせる
   CAVE_EXIT.forEach(o => o.visible = true);
   renderHUD();
 }
@@ -1644,7 +1659,7 @@ function setStageEnv(i) {
 }
 function enterStage(i) {
   S.stage = i; TR = i ? TRC : TRK; setStageEnv(i);
-  Object.assign(S, { s: 0, x: 0, y: 12, vx: 0, vy: 0, bossOn: false, bossDead: false, outroT: 0 });
+  Object.assign(S, { s: 0, x: 0, y: 12, vx: 0, vy: 0, bossOn: false, bossDead: false, outroT: 0, finale: false });
   SHOTS.forEach(s => { s.alive = false; s.g.visible = false; }); ROCKS.forEach(r => { r.alive = false; r.g.visible = false; });
   BEAM.visible = beamAim.visible = false; CAVE_EXIT.forEach(o => o.visible = false); S.stormMsg = false;
   buildStage(); camInit = false;
@@ -1714,7 +1729,11 @@ function step(dt) {
     stepPlayer(dt, false);
     S.x += (0 - S.x) * Math.min(1, dt * 1.5); S.y += (13 - S.y) * Math.min(1, dt * 1.5);
     stepBoss(dt); stepEnts(dt);
-    if (!S.fadeTo && (S.s > TR.exitS - 30 || S.outroT > 9)) { S.fadeTo = 1; $('fade').style.background = S.stage === 0 ? '#000' : '#fff'; }
+    if (S.finale) {   // ゆうしの ばめん：がめんを かざる ひかり
+      if (!S.finMsg && S.outroT > 3.2) { S.finMsg = true; say('ぜんぶ クリア！ おめでとう！', 8); SND.fanfare(); }
+      S.finBurst -= dt; if (S.finBurst <= 0 && S.outroT > 2) { S.finBurst = 0.45; const q = PW.clone(); q.x += (Math.random() - 0.5) * 26; q.y += 6 + Math.random() * 10; q.z += (Math.random() - 0.5) * 26; burst(q, 16, Math.random() < 0.5 ? 'gold' : H().fx, 16, 1.2, 4); }
+    }
+    if (!S.fadeTo && (S.finale ? S.outroT > 16 : (S.s > TR.exitS - 30 || S.outroT > 9))) { S.fadeTo = 1; $('fade').style.background = S.stage === 0 ? '#000' : '#fff'; }
     if (S.fadeTo === 1 && S.fade >= 1) {
       S.fadeTo = 0;
       if (S.stage === 0) { enterStage(1); S.phase = 'play'; S.hp = CFG.hp; S.inv = 2; renderHUD(); say('どうくつ ステージ！', 2); SND.ready(); }
@@ -1809,6 +1828,7 @@ window.__game = {
     stick(x, y) { S.stick.x = x; S.stick.y = y; },
     fire(on) { S.botFire = !!on; },   // テスト用：じどうで れんだ
     tap() { S.fireReq = 0.18; },
+    killBoss() { if (BOSS && BOSS.alive) { BOSS.mo = 1; damage(BOSS, 99999, true); } },
     bolt() { return useBolt(); },
     stage(i) { resetRun(); $('help').hidden = true; $('hud').hidden = false; S.phase = 'play'; S.paused = false; if (i) enterStage(i); },
     hero(k) { setHero(k); },
