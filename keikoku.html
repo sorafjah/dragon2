@@ -231,7 +231,7 @@ import * as THREE from 'three';
 
 /* ===================== 調整値 ===================== */
 const CFG = {
-  version: 'v2026-12-19b',
+  version: 'v2026-12-19c',
   speed: 20,                 // まえに すすむ はやさ（m/秒）
   moveX: 15, moveY: 11,      // スティックで よこ・たてに うごく はやさ（m/秒）
   yMin: 3, yMax: 27,         // とべる たかさ
@@ -1744,10 +1744,6 @@ function step(dt) {
     stepBoss(dt); stepEnts(dt);
     if (S.finale) {   // ゆうしの ばめん：がめんを かざる ひかり
       if (!S.finMsg && S.outroT > 3.2) { S.finMsg = true; say('ぜんぶ クリア！ おめでとう！', 8); SND.fanfare(); }
-      { const ph = S.outroT;   // ブレス／ほのお → かみなり → ... を くりかえして みせる
-        const shoot = (ph > 1.6 && ph < 3.2) || (ph > 6.5 && ph < 9.5) || (ph > 13 && ph < 15.5), zap = (ph > 3.4 && ph < 6.4) || (ph > 10 && ph < 12.8);
-        if (shoot) { S.fireCD -= dt; if (S.fireCD <= 0) { S.fireCD = H().shot.every * 0.8; S.fireFlash = 0.22; fire(); } }
-        S.boltCD -= dt; if (zap && S.boltCD <= 0) { S.boltCD = 0.09; finaleBolt(); S.fireFlash = 0.2; } }
       S.finBurst -= dt; if (S.finBurst <= 0 && S.outroT > 2) { S.finBurst = 0.45; const q = PW.clone(); q.x += (Math.random() - 0.5) * 26; q.y += 6 + Math.random() * 10; q.z += (Math.random() - 0.5) * 26; burst(q, 16, Math.random() < 0.5 ? 'gold' : H().fx, 16, 1.2, 4); }
     }
     if (!S.fadeTo && (S.finale ? S.outroT > 16 : (S.s > TR.exitS - 30 || S.outroT > 9))) { S.fadeTo = 1; $('fade').style.background = S.stage === 0 ? '#000' : '#fff'; }
